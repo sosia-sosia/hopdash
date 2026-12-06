@@ -550,7 +550,9 @@
     { name:'火山地帯', sky0:'#6b4258', sky1:'#c65f43', sky2:'#f2a65a', sun:'#ffb03a', mtn:'#503040', hillF:'#743f35', hillN:'#5c332b', top:'#8a5138', dirt0:'#54301e', dirt1:'#301a10', decor:'#3a2430' },
     { name:'村',     sky0:'#7fd0f7', sky1:'#cdf3e2', sky2:'#fdf3d8', sun:'#ffd94d', mtn:'#a9d2ec', hillF:'#a5d69b', hillN:'#82c47c', top:'#74bd5c', dirt0:'#d69c5f', dirt1:'#b57a3e', decor:'#8a6a48' },
     { name:'街',     sky0:'#93c8ec', sky1:'#d9ecf7', sky2:'#ffeecb', sun:'#ffd94d', mtn:'#b9cbde', hillF:'#a8c6a2', hillN:'#8ab887', top:'#6fb45e', dirt0:'#c99a5b', dirt1:'#a97a3e', decor:'#7f96ad' },
-    { name:'海上',   sky0:'#6fcbf5', sky1:'#c4f0ff', sky2:'#eafcff', sun:'#ffd94d', mtn:'#9fd0e8', hillF:'#a5d8e8', hillN:'#7cc4de', top:'#b07a45', dirt0:'#3d9bc4', dirt1:'#1f6f9e', decor:'#2e7ea6' }
+    { name:'海上',   sky0:'#6fcbf5', sky1:'#c4f0ff', sky2:'#eafcff', sun:'#ffd94d', mtn:'#9fd0e8', hillF:'#a5d8e8', hillN:'#7cc4de', top:'#b07a45', dirt0:'#3d9bc4', dirt1:'#1f6f9e', decor:'#2e7ea6' },
+    { name:'竹林',   sky0:'#8fd8c8', sky1:'#d8f3d0', sky2:'#f7f9dc', sun:'#ffd94d', mtn:'#7fb98a', hillF:'#8fce8f', hillN:'#5fb473', top:'#57a85e', dirt0:'#b98a4e', dirt1:'#8a6132', decor:'#3e9e57' },
+    { name:'夕焼け', sky0:'#6f5aa8', sky1:'#e88a5a', sky2:'#ffd9a0', sun:'#ff9a3d', mtn:'#7a5570', hillF:'#a86a52', hillN:'#8a5340', top:'#b0763f', dirt0:'#a5713d', dirt1:'#7d5227', decor:'#5d4037' }
   ];
   var ZONE_LEN = 8000;      // 800 m per zone in a normal run
   var ZONE_LEN_TOUR = 1100; // zones roll by faster on the sightseeing tour
@@ -807,6 +809,43 @@
   }
 
   /* ---------------- spawning ---------------- */
+  // Coins come in colours worth more than the plain gold one:
+  // gold 1, green 2, red 3, blue 4, purple 5. A colour is NOT picked
+  // at random from the whole set: higher colours unlock as the run
+  // crosses zones, two zones per step. 平原 and 森 hold gold only;
+  // once both are behind you (砂漠 onward) green starts appearing,
+  // then red from 雪山, blue from 村, and purple from 海上. Within the
+  // unlocked colours the original weights apply, so a newly unlocked
+  // colour mixes in among the lower ones instead of replacing them.
+  // A coin's colour is decided by the zone the coin itself sits in
+  // (its absolute world distance), not by where the player is when
+  // it spawns, so the first green coin really is past the 森 boundary.
+  var COIN_TYPES = [
+    { val: 1, fill: '#f7b731', edge: '#d98e04', inner: '#ffd94d', w: 80 },
+    { val: 2, fill: '#3ecf6e', edge: '#1f9d4d', inner: '#8ff0ae', w: 11 },
+    { val: 3, fill: '#f0563f', edge: '#c23a26', inner: '#ff9a86', w: 5 },
+    { val: 4, fill: '#3f8ef0', edge: '#2568c2', inner: '#9ac8ff', w: 3 },
+    { val: 5, fill: '#a55eea', edge: '#7d3fc4', inner: '#d3a6ff', w: 1 }
+  ];
+  function coinMaxTierAt(worldDist){
+    // zones 0-1 -> gold only, 2-3 -> +green, 4-5 -> +red,
+    // 6-7 -> +blue, 8 and beyond -> +purple
+    var tier = Math.floor(zoneIdxAt(worldDist) / 2);
+    return Math.min(tier, COIN_TYPES.length - 1);
+  }
+  function makeCoin(x, y){
+    var worldDist = dist + (x - player.x);
+    var maxTier = coinMaxTierAt(worldDist);
+    var totalW = 0, ci;
+    for(ci = 0; ci <= maxTier; ci++) totalW += COIN_TYPES[ci].w;
+    var r = Math.random() * totalW, acc = 0, t = COIN_TYPES[0];
+    for(ci = 0; ci <= maxTier; ci++){
+      acc += COIN_TYPES[ci].w;
+      if(r < acc){ t = COIN_TYPES[ci]; break; }
+    }
+    return { kind: 'coin', x: x, y: y, r: 11, taken: false, ph: Math.random() * 6.28,
+             val: t.val, fill: t.fill, edge: t.edge, inner: t.inner };
+  }
   // Coins placed exactly on the player's real jump parabola
   // (takeoff speed 1010, gravity 2650 — same numbers as jump()).
   // If the player jumps so the obstacle / pit sits under the apex,
@@ -819,7 +858,7 @@
       var t = T * (0.16 + 0.68 * f);          // middle of the flight: heights ~104..192..104
       var h = v * t - 0.5 * g * t * t;
       var cxAt = cx + (t - T / 2) * speed;    // x where the player is at time t
-      items.push({ kind: 'coin', x: cxAt, y: groundY() - h - 4, r: 11, taken: false, ph: Math.random() * 6.28 });
+      items.push(makeCoin(cxAt, groundY() - h - 4));
     }
   }
 
@@ -842,7 +881,7 @@
     if(roll < 0.27){
       var n = 4;
       for(var j = 0; j < n; j++){
-        items.push({ kind: 'coin', x: x + j * 42, y: groundY() - 30, r: 11, taken: false, ph: Math.random() * 6.28 });
+        items.push(makeCoin(x + j * 42, groundY() - 30));
       }
       spawnIn = n * 42 + 400 + Math.random() * 220;
       return;
@@ -1287,10 +1326,10 @@
           comboTimer = 1.25;
           var mult = Math.min(5, 1 + Math.floor((combo - 1) / 4));
           if(mult > maxCombo) maxCombo = mult;
-          coinScore += Math.round(10 * mult * stats().coinMul);
-          coins++;
+          coinScore += Math.round(10 * im.val * mult * stats().coinMul);
+          coins += im.val;
           sCoin(combo);
-          burst(im.x, im.y, '#ffd94d', 5);
+          burst(im.x, im.y, im.fill, 5);
         } else if(im.kind === 'shield'){
           player.shield = true;
           sShield();
@@ -1562,6 +1601,19 @@
       } else if(gz === 8){ // sea: just a bolt on the pier planks
         ctx.beginPath(); ctx.arc(txx + 4, gy + 33, 1.8, 0, 6.29);
         ctx.fillStyle = 'rgba(60,35,10,0.55)'; ctx.fill();
+      } else if(gz === 9){ // bamboo grove: a young shoot or fallen leaves
+        if(hash > 0.86){
+          ctx.beginPath();
+          ctx.moveTo(txx, gy + 39); ctx.quadraticCurveTo(txx + 1, gy + 30, txx + 4, gy + 27);
+          ctx.quadraticCurveTo(txx + 7, gy + 30, txx + 8, gy + 39);
+          ctx.closePath();
+          ctx.fillStyle = dark ? '#7fae6d' : '#8fce7a'; ctx.fill();
+          ctx.strokeStyle = dark ? '#4e7d46' : '#5da24e'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(txx + 1.5, gy + 34); ctx.lineTo(txx + 6.5, gy + 34); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.ellipse(txx + 4, gy + 37, 6, 2.2, 0.4, 0, 6.29);
+          ctx.fillStyle = dark ? '#5d7d43' : '#79a95c'; ctx.fill();
+        }
       } else if(hash > 0.86){ // grassy zones: a flower (forest: a mushroom)
         if(gz === 1 && hash > 0.93){
           ctx.fillStyle = '#fff3d9';
@@ -1594,10 +1646,10 @@
         ctx.translate(im.x, im.y);
         ctx.scale(0.35 + 0.65 * sq, 1);
         ctx.beginPath(); ctx.arc(0, 0, im.r, 0, 6.29);
-        ctx.fillStyle = '#f7b731'; ctx.fill();
-        ctx.lineWidth = 2.5; ctx.strokeStyle = '#d98e04'; ctx.stroke();
+        ctx.fillStyle = im.fill; ctx.fill();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = im.edge; ctx.stroke();
         ctx.beginPath(); ctx.arc(0, 0, im.r * 0.55, 0, 6.29);
-        ctx.fillStyle = '#ffd94d'; ctx.fill();
+        ctx.fillStyle = im.inner; ctx.fill();
         ctx.restore();
         if(Math.sin(im.ph * 1.3) > 0.55){
           ctx.save();
@@ -1794,7 +1846,22 @@
       }
       return;
     }
-    // plains / beach / village: a mountain (a little lower for the village)
+    if(zi === 9){ // bamboo grove: a stand of tall segmented stalks
+      var spotsB = [0.16, 0.42, 0.68, 0.9];
+      for(var bi3 = 0; bi3 < 4; bi3++){
+        var bx2 = x + seg * spotsB[bi3];
+        var bh2 = 120 + 60 * hashOf(idx * 11 + bi3 * 3);
+        var bw2 = 7 + 3 * hashOf(idx * 13 + bi3);
+        ctx.fillRect(bx2 - bw2 / 2, base - bh2, bw2, bh2);
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        for(var nd = 1; nd <= 3; nd++){
+          ctx.fillRect(bx2 - bw2 / 2, base - bh2 * nd / 3.6, bw2, 2.5);
+        }
+        ctx.fillStyle = colCss;
+      }
+      return;
+    }
+    // plains / beach / village / sunset: a mountain (a little lower for the village)
     if(zi === 6) peak *= 0.72;
     ctx.beginPath();
     ctx.moveTo(x, base);
@@ -1841,7 +1908,7 @@
   }
   function drawDecorItem(zi, x, base, s, h, seed){
     var col = cssC(palColor(ZONES[zi], 'decor'));
-    if(zi === 0){ // plains: a round tree
+    if(zi === 0 || zi === 10){ // plains / sunset: a round tree (dark against the sunset sky)
       ctx.fillStyle = dark ? '#6b4a2c' : '#8a6132';
       ctx.fillRect(x - 3 * s, base - 20 * s, 6 * s, 20 * s);
       ctx.beginPath(); ctx.arc(x, base - 32 * s, 17 * s, 0, 6.29);
@@ -1943,6 +2010,24 @@
         for(var wx2 = x - bw / 2 + 6 * s; wx2 < x + bw / 2 - 5 * s; wx2 += 10 * s, colIdx++){
           if(hashOf(bSeed * 131 + row * 17 + colIdx * 7) > 0.45) ctx.fillRect(wx2, wy2, 4.4 * s, 5.4 * s);
         }
+      }
+      return;
+    }
+    if(zi === 9){ // bamboo grove: a cluster of stalks with leaves
+      ctx.fillStyle = col;
+      var offs = [-11, 0, 11];
+      for(var bo = 0; bo < 3; bo++){
+        var bx3 = x + offs[bo] * s;
+        var bh3 = (58 + 14 * bo) * s;
+        roundRect(bx3 - 2.6 * s, base - bh3, 5.2 * s, bh3, 2.6 * s); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.3)';
+        ctx.fillRect(bx3 - 2.6 * s, base - bh3 * 0.55, 5.2 * s, 1.8 * s);
+        ctx.fillRect(bx3 - 2.6 * s, base - bh3 * 0.25, 5.2 * s, 1.8 * s);
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.ellipse(bx3 + 8 * s, base - bh3 + 4 * s, 8 * s, 3 * s, 0.5, 0, 6.29);
+        ctx.ellipse(bx3 - 8 * s, base - bh3 + 10 * s, 7 * s, 2.6 * s, -0.5, 0, 6.29);
+        ctx.fill();
       }
       return;
     }
