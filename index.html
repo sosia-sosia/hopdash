@@ -204,15 +204,15 @@
   .overlay{
     position:absolute; inset:0;
     display:flex; flex-direction:column;
-    align-items:center; justify-content:center;
+    align-items:center; justify-content:safe center;
     text-align:center;
-    padding:20px;
-    gap:10px;
+    padding:14px 16px;
+    gap:9px;
   }
   .overlay.dim{ background:rgba(38,30,18,.38); backdrop-filter:blur(2px); }
   .overlay[hidden]{ display:none; }
   .game-title{
-    font-size:clamp(38px, 9vw, 58px);
+    font-size:clamp(34px, 8vw, 50px);
     font-weight:800;
     color:#fff;
     letter-spacing:.04em;
@@ -236,9 +236,9 @@
     background:rgba(255,253,247,.95);
     color:#33302a;
     border-radius:14px;
-    padding:12px 18px;
+    padding:9px 16px;
     font-size:14px; font-weight:700;
-    line-height:1.9;
+    line-height:1.8;
     box-shadow:0 6px 18px rgba(90,60,10,.25);
     text-align:left;
   }
@@ -421,20 +421,15 @@
         <span class="chip"><span class="dot"></span>通算 <span id="menuWallet">0</span> 枚</span>
         <span class="chip">🏆 ベスト <span id="menuBest">0</span></span>
       </div>
-      <p class="menu-char" id="menuCharInfo">使用中：ウサギ（標準性能）</p>
+      <p class="menu-char" id="menuCharInfo">使用中：ウサギ</p>
       <div class="btn-col">
         <button class="big-btn" id="btnStart" type="button">▶ スタート</button>
         <button class="sub-btn" id="btnShop" type="button">🐾 キャラクター</button>
       </div>
       <div class="howto">
         👆 タップ / <span class="key">Space</span> … ジャンプ<br />
-        👆👆 空中でもう一度タップ … 2段ジャンプ（ロボット・ドラゴンは3段）<br />
-        🪙 コインはジャンプの軌道上に並んでいるよ<br />
-        🐾 集めたコインでキャラクターが買えるよ<br />
-        💪 上位のキャラほど強いよ（吸引・3段ジャンプ・復活など）<br />
-        🕳️ 穴はジャンプで飛び越えよう（落ちたらアウト）<br />
-        🗺️ 進むと平原→森→砂漠…と背景が少しずつ変わるよ<br />
-        🫧 バリアを取ると、1回だけぶつかっても平気
+        👆👆 空中でもう一度タップ … 2段ジャンプ<br />
+        🕳️ 穴に落ちたらアウト
       </div>
     </div>
 
@@ -445,7 +440,7 @@
           <h2>キャラクター</h2>
           <span class="chip"><span class="dot"></span><span id="shopWallet">0</span> 枚</span>
         </div>
-        <p class="shop-note">集めたコインで新しいキャラクターが買えます。<b>成長型：買うほど強くなります。</b>上位のキャラほど、コイン吸引・ジャンプ・守りが段階的に強くなっていきます。</p>
+        <p class="shop-note">コインで買えます。買うほど強くなります。</p>
         <div class="shop-grid" id="shopGrid"></div>
         <button class="big-btn shop-close" id="btnShopClose" type="button">とじる</button>
       </div>
@@ -489,21 +484,16 @@
   <div class="under">
     <div class="info-card">
       <h3>あそびかた</h3>
-      <p>走り続けるキャラクターを<b>タップでジャンプ</b>させて、岩やトゲをよけ、<b>地面の穴</b>を飛び越えよう。空中でもう一度タップすると<b>2段ジャンプ</b>（ロボットとドラゴンは<b>3段ジャンプ</b>）。進むほど速くなるよ。コインは間を空けずに取り続けると<b>コンボ倍率</b>が上がって、1枚の得点がどんどん増える。<b>800mごとにゾーンが変わり</b>、背景は境目の手前から少しずつ次の景色に移っていく。集めたコインは<b>通算でたまって</b>いき、メニューの「キャラクター」で新しい仲間と交換できる。<b>上位のキャラほど性能が上がる成長型</b>なので、貯めるほど遠くまで走れるようになる。</p>
+      <p><b>タップでジャンプ</b>、空中でもう一度タップで<b>2段ジャンプ</b>。岩やトゲをよけて、<b>地面の穴</b>を飛び越えよう。進むほど速くなります。</p>
     </div>
     <div class="info-card best-card">
       <div class="num" id="sideBest">0</div>
       <div class="cap">ベストスコア</div>
     </div>
-    <div class="info-card">
-      <h3>コツ</h3>
-      <p>コインの列は<b>ジャンプの軌道そのもの</b>。障害物や穴の手前で跳べば、放物線に沿って全部取れるよ。高いブロックは<b>2段ジャンプ</b>用。バリア🫧を拾えばミスを1回だけ帳消しにできる（穴への落下は防げない）。</p>
-    </div>
     <div class="info-card zone-card">
       <h3>ゾーンをみる</h3>
       <div class="zone-chips" id="zoneChips"></div>
-      <p>ボタンを押すと、メニュー画面の背景がそのゾーンの景色に切り替わります（ゲーム中は距離で自動的に進みます）。自力ではなかなか届かない先のゾーンは、自動で走って全ゾーンをめぐるツアーでも見られます。</p>
-      <p style="margin-top:10px;"><button class="tour-btn" id="btnTour" type="button">▶ おためしツアー（自動で全ゾーンをめぐる）</button></p>
+      <p style="margin-top:2px;"><button class="tour-btn" id="btnTour" type="button">▶ おためしツアー（自動で全ゾーンをめぐる）</button></p>
     </div>
   </div>
 
@@ -673,19 +663,19 @@
   var CHARACTERS = [
     { id: 'rabbit',  name: 'ウサギ',   price: 0,
       maxJumps: 2, jumpMul: 1.00, magnet: 0,   hitScale: 1.00, coinMul: 1, startShield: false, revive: 0,
-      ability: '標準性能。まずはここから。' },
+      ability: '標準性能' },
     { id: 'cat',     name: 'ネコ',     price: 150,
       maxJumps: 2, jumpMul: 1.04, magnet: 55,  hitScale: 0.94, coinMul: 1, startShield: false, revive: 0,
-      ability: 'コイン吸引 ＋ ジャンプ力アップ ＋ 当たり判定が小さい' },
+      ability: 'コイン吸引・ジャンプ力アップ' },
     { id: 'penguin', name: 'ペンギン', price: 400,
       maxJumps: 2, jumpMul: 1.07, magnet: 70,  hitScale: 0.92, coinMul: 1, startShield: true,  revive: 0,
-      ability: '吸引が強化 ＋ 最初からバリア ＋ ジャンプ力アップ' },
+      ability: '吸引強化・バリア' },
     { id: 'robot',   name: 'ロボット', price: 900,
       maxJumps: 3, jumpMul: 1.07, magnet: 90,  hitScale: 0.90, coinMul: 1.5, startShield: true, revive: 0,
-      ability: '3段ジャンプ ＋ 吸引大 ＋ バリア ＋ コイン得点1.5倍' },
+      ability: '3段ジャンプ・吸引大・コイン1.5倍' },
     { id: 'dragon',  name: 'ドラゴン', price: 2000,
       maxJumps: 3, jumpMul: 1.12, magnet: 115, hitScale: 0.85, coinMul: 2, startShield: true, revive: 1,
-      ability: '3段ジャンプ ＋ 吸引特大 ＋ バリア ＋ コイン得点2倍 ＋ 1回ふっかつ' }
+      ability: '3段ジャンプ・吸引特大・コイン2倍・復活' }
   ];
   function charById(id){
     for(var ci = 0; ci < CHARACTERS.length; ci++){ if(CHARACTERS[ci].id === id) return CHARACTERS[ci]; }
@@ -1026,8 +1016,7 @@
     if(mb) mb.textContent = best;
     var mc = document.getElementById('menuCharInfo');
     if(mc){
-      var st = stats();
-      mc.textContent = '使用中：' + st.name + '（' + st.ability + '）';
+      mc.textContent = '使用中：' + stats().name;
     }
   }
   function openShop(){ renderShop(); ovShop.hidden = false; }
@@ -1046,10 +1035,6 @@
       nm.className = 'char-name';
       nm.textContent = ch.name;
       card.appendChild(nm);
-      var tier = document.createElement('div');
-      tier.className = 'char-tier';
-      tier.textContent = idx === 0 ? '★ スタート' : '★'.repeat(idx + 1) + ' 成長 ' + (idx + 1) + ' 段階目';
-      card.appendChild(tier);
       var ab = document.createElement('div');
       ab.className = 'char-ability';
       ab.textContent = ch.ability;
