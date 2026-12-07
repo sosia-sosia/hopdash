@@ -84,7 +84,10 @@
   .hud, .overlay{ z-index:6; }
   .overlay{ position:absolute; }
   @media (max-width:560px){
-    .stage{ aspect-ratio: 4 / 4.6; max-height:none; }
+    /* on phones: nudge the play screen down a little, and make the
+       stage about 1.3x taller than before (4.6 * 1.3 = 5.98) */
+    .wrap{ padding-top:30px; }
+    .stage{ aspect-ratio: 4 / 5.98; max-height:none; }
   }
   canvas{ display:block; width:100%; height:100%; }
 
@@ -535,6 +538,17 @@
     cv.width = Math.round(W * DPR);
     cv.height = Math.round(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    // A taller stage must not shrink how far ahead you can see.
+    // scale() is H / WORLD_H and worldW() is W / scale(), so if
+    // WORLD_H stayed at 540 while the stage grew taller, the visible
+    // world width would shrink in proportion and obstacles would
+    // arrive with less warning. Instead WORLD_H grows with the
+    // stage's height-to-width ratio so that at least ~470 world
+    // units stay visible horizontally, however tall the screen gets:
+    // the extra height becomes extra sky above the same ground line.
+    if(W > 0 && H > 0){
+      WORLD_H = Math.max(540, Math.round(470 * H / W));
+    }
   }
   window.addEventListener('resize', resize);
 
@@ -552,7 +566,9 @@
     { name:'街',     sky0:'#93c8ec', sky1:'#d9ecf7', sky2:'#ffeecb', sun:'#ffd94d', mtn:'#b9cbde', hillF:'#a8c6a2', hillN:'#8ab887', top:'#6fb45e', dirt0:'#c99a5b', dirt1:'#a97a3e', decor:'#7f96ad' },
     { name:'海上',   sky0:'#6fcbf5', sky1:'#c4f0ff', sky2:'#eafcff', sun:'#ffd94d', mtn:'#9fd0e8', hillF:'#a5d8e8', hillN:'#7cc4de', top:'#b07a45', dirt0:'#3d9bc4', dirt1:'#1f6f9e', decor:'#2e7ea6' },
     { name:'竹林',   sky0:'#8fd8c8', sky1:'#d8f3d0', sky2:'#f7f9dc', sun:'#ffd94d', mtn:'#7fb98a', hillF:'#8fce8f', hillN:'#5fb473', top:'#57a85e', dirt0:'#b98a4e', dirt1:'#8a6132', decor:'#3e9e57' },
-    { name:'夕焼け', sky0:'#6f5aa8', sky1:'#e88a5a', sky2:'#ffd9a0', sun:'#ff9a3d', mtn:'#7a5570', hillF:'#a86a52', hillN:'#8a5340', top:'#b0763f', dirt0:'#a5713d', dirt1:'#7d5227', decor:'#5d4037' }
+    { name:'夕焼け', sky0:'#6f5aa8', sky1:'#e88a5a', sky2:'#ffd9a0', sun:'#ff9a3d', mtn:'#7a5570', hillF:'#a86a52', hillN:'#8a5340', top:'#b0763f', dirt0:'#a5713d', dirt1:'#7d5227', decor:'#5d4037' },
+    { name:'宇宙基地', sky0:'#232a5e', sky1:'#46539b', sky2:'#8f7fc0', sun:'#e6ecff', mtn:'#2e3866', hillF:'#4b587f', hillN:'#3a4568', top:'#9aa7bd', dirt0:'#646e85', dirt1:'#454e63', decor:'#aebadd' },
+    { name:'未来都市', sky0:'#4fb3d9', sky1:'#9fe0e8', sky2:'#e8fbff', sun:'#fff3b0', mtn:'#7d94c4', hillF:'#6fc7b8', hillN:'#4fae9d', top:'#7d8ea3', dirt0:'#5d6c82', dirt1:'#42506a', decor:'#5f7f9e' }
   ];
   var ZONE_LEN = 8000;      // 800 m per zone in a normal run
   var ZONE_LEN_TOUR = 1100; // zones roll by faster on the sightseeing tour
@@ -661,6 +677,7 @@
        hitScale  collision box scale (smaller = slips through more)
        coinMul   score multiplier for each coin picked up
        startShield  begins every run with a barrier already up
+       shieldStock  how many barrier charges can be held at once
        revive    times per run the character survives a fatal hit / fall */
   var CHARACTERS = [
     { id: 'rabbit',  name: 'ウサギ',   price: 0,
@@ -670,14 +687,17 @@
       maxJumps: 2, jumpMul: 1.04, magnet: 55,  hitScale: 0.94, coinMul: 1, startShield: false, revive: 0,
       ability: 'コイン吸引・ジャンプ力アップ' },
     { id: 'penguin', name: 'ペンギン', price: 400,
-      maxJumps: 2, jumpMul: 1.07, magnet: 70,  hitScale: 0.92, coinMul: 1, startShield: true,  revive: 0,
+      maxJumps: 2, jumpMul: 1.07, magnet: 70,  hitScale: 0.92, coinMul: 1, startShield: true,  shieldStock: 1, revive: 0,
       ability: '吸引強化・バリア' },
     { id: 'robot',   name: 'ロボット', price: 900,
-      maxJumps: 3, jumpMul: 1.07, magnet: 90,  hitScale: 0.90, coinMul: 1.5, startShield: true, revive: 0,
+      maxJumps: 3, jumpMul: 1.07, magnet: 90,  hitScale: 0.90, coinMul: 1.5, startShield: true, shieldStock: 1, revive: 0,
       ability: '3段ジャンプ・吸引大・コイン1.5倍' },
     { id: 'dragon',  name: 'ドラゴン', price: 2000,
-      maxJumps: 3, jumpMul: 1.12, magnet: 115, hitScale: 0.85, coinMul: 2, startShield: true, revive: 1,
-      ability: '3段ジャンプ・吸引特大・コイン2倍・復活' }
+      maxJumps: 3, jumpMul: 1.12, magnet: 115, hitScale: 0.85, coinMul: 2, startShield: true, shieldStock: 1, revive: 1,
+      ability: '3段ジャンプ・吸引特大・コイン2倍・復活' },
+    { id: 'angel',   name: '天使',     price: 4000,
+      maxJumps: 3, jumpMul: 1.15, magnet: 130, hitScale: 0.82, coinMul: 2, startShield: true, shieldStock: 2, revive: 1,
+      ability: '3段ジャンプ・吸引特大・バリア2重・復活' }
   ];
   function charById(id){
     for(var ci = 0; ci < CHARACTERS.length; ci++){ if(CHARACTERS[ci].id === id) return CHARACTERS[ci]; }
@@ -729,7 +749,7 @@
     deathCause = '';
     player.y = groundY(); player.vy = 0; player.jumps = 0;
     player.grounded = true; player.squash = 0; player.rot = 0;
-    player.shield = stats().startShield; player.blink = 0;
+    player.shield = stats().startShield ? (stats().shieldStock || 1) : 0; player.blink = 0;
     player.revive = stats().revive;
     if(!clouds){
       clouds = [];
@@ -810,40 +830,55 @@
 
   /* ---------------- spawning ---------------- */
   // Coins come in colours worth more than the plain gold one:
-  // gold 1, green 2, red 3, blue 4, purple 5. A colour is NOT picked
-  // at random from the whole set: higher colours unlock as the run
-  // crosses zones, two zones per step. 平原 and 森 hold gold only;
-  // once both are behind you (砂漠 onward) green starts appearing,
-  // then red from 雪山, blue from 村, and purple from 海上. Within the
-  // unlocked colours the original weights apply, so a newly unlocked
-  // colour mixes in among the lower ones instead of replacing them.
+  // gold 1, green 2, red 4, blue 8, purple 15, white 25. A colour is
+  // NOT picked at random from the whole set: higher colours unlock
+  // as the run crosses zones, two zones per step. 平原 and 森 hold
+  // gold only; once both are behind you (砂漠 onward) green starts
+  // appearing, then red from 雪山, blue from 村, purple from 海上,
+  // and white from 夕焼け.
+  // On top of the unlock, the mix itself tilts with progress: at
+  // each step the low-value colours get rarer and the high-value
+  // ones more common, so the deeper you run, the more each coin
+  // line is worth on average (stage averages: 1.0 -> 1.28 -> 1.84
+  // -> 2.88 -> 4.46 -> 6.34). COIN_WEIGHTS[stage] holds the relative
+  // odds of each colour at that stage, gold first.
   // A coin's colour is decided by the zone the coin itself sits in
   // (its absolute world distance), not by where the player is when
   // it spawns, so the first green coin really is past the 森 boundary.
   var COIN_TYPES = [
-    { val: 1, fill: '#f7b731', edge: '#d98e04', inner: '#ffd94d', w: 80 },
-    { val: 2, fill: '#3ecf6e', edge: '#1f9d4d', inner: '#8ff0ae', w: 11 },
-    { val: 3, fill: '#f0563f', edge: '#c23a26', inner: '#ff9a86', w: 5 },
-    { val: 4, fill: '#3f8ef0', edge: '#2568c2', inner: '#9ac8ff', w: 3 },
-    { val: 5, fill: '#a55eea', edge: '#7d3fc4', inner: '#d3a6ff', w: 1 }
+    { val: 1,  fill: '#f7b731', edge: '#d98e04', inner: '#ffd94d' },
+    { val: 2,  fill: '#3ecf6e', edge: '#1f9d4d', inner: '#8ff0ae' },
+    { val: 4,  fill: '#f0563f', edge: '#c23a26', inner: '#ff9a86' },
+    { val: 8,  fill: '#3f8ef0', edge: '#2568c2', inner: '#9ac8ff' },
+    { val: 15, fill: '#a55eea', edge: '#7d3fc4', inner: '#d3a6ff' },
+    { val: 25, fill: '#ffffff', edge: '#98a2b5', inner: '#eef3fa' }
+  ];
+  var COIN_WEIGHTS = [
+    [100],                  // stage 0: 平原・森 — gold only
+    [72, 28],               // stage 1: 砂漠・浜辺 — green mixes in
+    [52, 30, 18],           // stage 2: 雪山・火山 — gold under half
+    [36, 30, 20, 14],       // stage 3: 村・街
+    [24, 28, 22, 16, 10],   // stage 4: 海上・竹林 — purple joins
+    [16, 24, 24, 18, 12, 6] // stage 5: 夕焼け以降 — white joins, gold is rare
   ];
   function coinMaxTierAt(worldDist){
     // zones 0-1 -> gold only, 2-3 -> +green, 4-5 -> +red,
-    // 6-7 -> +blue, 8 and beyond -> +purple
+    // 6-7 -> +blue, 8-9 -> +purple, 10 and beyond -> +white
     var tier = Math.floor(zoneIdxAt(worldDist) / 2);
     return Math.min(tier, COIN_TYPES.length - 1);
   }
   function makeCoin(x, y){
     var worldDist = dist + (x - player.x);
     var maxTier = coinMaxTierAt(worldDist);
+    var weights = COIN_WEIGHTS[maxTier];
     var totalW = 0, ci;
-    for(ci = 0; ci <= maxTier; ci++) totalW += COIN_TYPES[ci].w;
+    for(ci = 0; ci < weights.length; ci++) totalW += weights[ci];
     var r = Math.random() * totalW, acc = 0, t = COIN_TYPES[0];
-    for(ci = 0; ci <= maxTier; ci++){
-      acc += COIN_TYPES[ci].w;
+    for(ci = 0; ci < weights.length; ci++){
+      acc += weights[ci];
       if(r < acc){ t = COIN_TYPES[ci]; break; }
     }
-    return { kind: 'coin', x: x, y: y, r: 11, taken: false, ph: Math.random() * 6.28,
+    return { kind: 'coin', x: x, y: y, r: 13, taken: false, ph: Math.random() * 6.28,
              val: t.val, fill: t.fill, edge: t.edge, inner: t.inner };
   }
   // Coins placed exactly on the player's real jump parabola
@@ -895,16 +930,16 @@
     else { type = 'rock'; }
 
     var ob = { type: type, x: x, passed: false };
-    if(type === 'rock'){ ob.w = 40; ob.h = 36; }
-    if(type === 'spike'){ ob.w = 38; ob.h = 32; }
-    if(type === 'tall'){ ob.w = 38; ob.h = 78; }
+    if(type === 'rock'){ ob.w = 46; ob.h = 42; }
+    if(type === 'spike'){ ob.w = 44; ob.h = 38; }
+    if(type === 'tall'){ ob.w = 42; ob.h = 84; }
     obstacles.push(ob);
     var groupCx = x + ob.w / 2;
 
     // a second obstacle close behind, later in the run
     if(diff > 0.35 && Math.random() < 0.38){
       var t2 = Math.random() < 0.5 ? 'rock' : 'spike';
-      var ob2 = { type: t2, x: x + ob.w + 44 + Math.random() * 30, passed: false, w: 38, h: t2 === 'rock' ? 36 : 32 };
+      var ob2 = { type: t2, x: x + ob.w + 44 + Math.random() * 30, passed: false, w: 44, h: t2 === 'rock' ? 42 : 38 };
       obstacles.push(ob2);
       groupCx = (x + ob2.x + ob2.w) / 2;
     }
@@ -1284,8 +1319,8 @@
           continue;
         }
         else if(invincible > 0){ /* pass through */ }
-        else if(player.shield){
-          player.shield = false;
+        else if(player.shield > 0){
+          player.shield -= 1;
           invincible = 1.4;
           sBreak();
           burst(ob.x + ob.w / 2, oy + oh / 2, '#9adcff', 14);
@@ -1331,7 +1366,7 @@
           sCoin(combo);
           burst(im.x, im.y, im.fill, 5);
         } else if(im.kind === 'shield'){
-          player.shield = true;
+          player.shield = Math.min(stats().shieldStock || 1, player.shield + 1);
           sShield();
           burst(im.x, im.y, '#9adcff', 10);
         }
@@ -1491,6 +1526,13 @@
       ctx.moveTo(pd.x - 3, gy + 31); ctx.lineTo(pd.x - 10, gy + 37); ctx.lineTo(pd.x - 6, gy + 44);
       ctx.moveTo(pd.x + pd.w + 3, gy + 31); ctx.lineTo(pd.x + pd.w + 10, gy + 37); ctx.lineTo(pd.x + pd.w + 6, gy + 44);
       ctx.stroke();
+      // bright rim posts so the hole's edges are obvious at a glance
+      ctx.fillStyle = '#f0762b';
+      roundRect(pd.x - 3, gy + 14, 6, 15, 3); ctx.fill();
+      roundRect(pd.x + pd.w - 3, gy + 14, 6, 15, 3); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.fillRect(pd.x - 3, gy + 19, 6, 3);
+      ctx.fillRect(pd.x + pd.w - 3, gy + 19, 6, 3);
     }
 
     // sea zone dressing: plank seams on the pier deck, waves on the water
@@ -1614,6 +1656,14 @@
           ctx.beginPath(); ctx.ellipse(txx + 4, gy + 37, 6, 2.2, 0.4, 0, 6.29);
           ctx.fillStyle = dark ? '#5d7d43' : '#79a95c'; ctx.fill();
         }
+      } else if(gz === 11){ // space base: a glowing panel light in the deck
+        ctx.beginPath(); ctx.arc(txx + 4, gy + 33, 2.4, 0, 6.29);
+        ctx.fillStyle = 'rgba(140,240,255,0.95)'; ctx.fill();
+        ctx.beginPath(); ctx.arc(txx + 4, gy + 33, 4.6, 0, 6.29);
+        ctx.fillStyle = 'rgba(140,240,255,0.25)'; ctx.fill();
+      } else if(gz === 12){ // future city: a small neon marker on the walkway
+        ctx.fillStyle = 'rgba(126,240,255,0.85)';
+        roundRect(txx, gy + 32, 9, 2.6, 1.3); ctx.fill();
       } else if(hash > 0.86){ // grassy zones: a flower (forest: a mushroom)
         if(gz === 1 && hash > 0.93){
           ctx.fillStyle = '#fff3d9';
@@ -1642,6 +1692,13 @@
       var im = items[j];
       if(im.kind === 'coin'){
         var sq = Math.abs(Math.cos(im.ph));
+        // soft halo in the coin's own colour, so coins read at a
+        // glance against any zone's sky or ground
+        ctx.save();
+        ctx.globalAlpha = 0.30 + 0.12 * Math.sin(im.ph * 1.3);
+        ctx.beginPath(); ctx.arc(im.x, im.y, im.r + 8, 0, 6.29);
+        ctx.fillStyle = im.fill; ctx.fill();
+        ctx.restore();
         ctx.save();
         ctx.translate(im.x, im.y);
         ctx.scale(0.35 + 0.65 * sq, 1);
@@ -1666,9 +1723,11 @@
         // shield bubble pickup
         ctx.save();
         ctx.translate(im.x, im.y + Math.sin(im.ph) * 4);
+        ctx.beginPath(); ctx.arc(0, 0, im.r + 11, 0, 6.29);
+        ctx.fillStyle = 'rgba(154,220,255,0.28)'; ctx.fill();
         ctx.beginPath(); ctx.arc(0, 0, im.r + 4, 0, 6.29);
-        ctx.fillStyle = 'rgba(154,220,255,0.35)'; ctx.fill();
-        ctx.lineWidth = 2.5; ctx.strokeStyle = '#57b6e8'; ctx.stroke();
+        ctx.fillStyle = 'rgba(154,220,255,0.6)'; ctx.fill();
+        ctx.lineWidth = 3.5; ctx.strokeStyle = '#2f8fc9'; ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(0, -8); ctx.lineTo(7, -3); ctx.lineTo(7, 4);
         ctx.quadraticCurveTo(7, 10, 0, 13);
@@ -1683,6 +1742,14 @@
     for(var k = 0; k < obstacles.length; k++){
       var ob = obstacles[k];
       var oy = gy + 26 - ob.h;
+      // ground shadow + a light outline halo, so an obstacle never
+      // blends into the ground or scenery of the zone behind it
+      ctx.beginPath();
+      ctx.ellipse(ob.x + ob.w / 2, gy + 25, ob.w * 0.64, 6.5, 0, 0, 6.29);
+      ctx.fillStyle = 'rgba(30,18,4,0.35)'; ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(ob.x + ob.w / 2, oy + ob.h / 2, ob.w * 0.72, ob.h * 0.62, 0, 0, 6.29);
+      ctx.fillStyle = 'rgba(255,255,255,0.20)'; ctx.fill();
       if(ob.type === 'rock'){
         ctx.beginPath();
         ctx.moveTo(ob.x, gy + 26);
@@ -1691,6 +1758,7 @@
         ctx.lineTo(ob.x + ob.w, gy + 26);
         ctx.closePath();
         ctx.fillStyle = dark ? '#8d8578' : '#9a8f7d'; ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = dark ? 'rgba(15,12,8,0.8)' : 'rgba(74,58,38,0.85)'; ctx.stroke();
         // lit facet on the upper-left of the rock
         ctx.beginPath();
         ctx.moveTo(ob.x + 6, oy + 8);
@@ -1713,10 +1781,11 @@
           ctx.lineTo(ob.x + (q + 1) * sw, gy + 26);
         }
         ctx.fillStyle = spikeGrad; ctx.fill();
+        ctx.lineWidth = 2.6; ctx.strokeStyle = dark ? 'rgba(15,12,8,0.8)' : 'rgba(40,34,26,0.85)'; ctx.stroke();
       } else { // tall block
         roundRect(ob.x, oy, ob.w, ob.h, 6);
         ctx.fillStyle = dark ? '#7a5c3e' : '#b07a45'; ctx.fill();
-        ctx.strokeStyle = dark ? '#5d4630' : '#8f6132'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.strokeStyle = dark ? '#3d2c1c' : '#6e451a'; ctx.lineWidth = 4.5; ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(ob.x + 4, oy + ob.h / 2); ctx.lineTo(ob.x + ob.w - 4, oy + ob.h / 2);
         ctx.moveTo(ob.x + ob.w / 2, oy + 10); ctx.lineTo(ob.x + ob.w / 2, oy + ob.h - 4);
@@ -1847,6 +1916,7 @@
       return;
     }
     if(zi === 9){ // bamboo grove: a stand of tall segmented stalks
+      var stalkCol = ctx.fillStyle; // the caller's mountain colour; restore to this after each stalk's white node lines (colCss itself is local to drawFarPass and not visible here)
       var spotsB = [0.16, 0.42, 0.68, 0.9];
       for(var bi3 = 0; bi3 < 4; bi3++){
         var bx2 = x + seg * spotsB[bi3];
@@ -1857,7 +1927,42 @@
         for(var nd = 1; nd <= 3; nd++){
           ctx.fillRect(bx2 - bw2 / 2, base - bh2 * nd / 3.6, bw2, 2.5);
         }
-        ctx.fillStyle = colCss;
+        ctx.fillStyle = stalkCol;
+      }
+      return;
+    }
+    if(zi === 11){ // space base: a habitat dome and a rocket on its pad
+      ctx.beginPath();
+      ctx.arc(x + seg * 0.3, base, seg * 0.2, Math.PI, 0);
+      ctx.closePath(); ctx.fill();
+      ctx.fillRect(x + seg * 0.28, base - seg * 0.2 - 16, 4, 16);
+      var rx = x + seg * 0.74;
+      ctx.beginPath();
+      ctx.moveTo(rx - 13, base);
+      ctx.lineTo(rx - 13, base - 62);
+      ctx.quadraticCurveTo(rx - 13, base - 88, rx, base - 96);
+      ctx.quadraticCurveTo(rx + 13, base - 88, rx + 13, base - 62);
+      ctx.lineTo(rx + 13, base);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(rx - 13, base - 22); ctx.lineTo(rx - 24, base); ctx.lineTo(rx - 13, base);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(rx + 13, base - 22); ctx.lineTo(rx + 24, base); ctx.lineTo(rx + 13, base);
+      ctx.closePath(); ctx.fill();
+      return;
+    }
+    if(zi === 12){ // future city: taller towers with spires
+      var fw = [0.26, 0.3, 0.26];
+      var fx = x + 8;
+      for(var fb = 0; fb < 3; fb++){
+        var fh = 92 + 66 * hashOf(idx * 7 + fb * 3);
+        var fwid = seg * fw[fb] - 10;
+        ctx.fillRect(fx, base - fh, fwid, fh);
+        if(fb === 1){
+          ctx.fillRect(fx + fwid / 2 - 2, base - fh - 20, 4, 20);
+        }
+        fx += seg * fw[fb];
       }
       return;
     }
@@ -2031,6 +2136,30 @@
       }
       return;
     }
+    if(zi === 11){ // space base: a small dome with an antenna
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(x, base, 17 * s, Math.PI, 0); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 2.4 * s; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x, base - 17 * s); ctx.lineTo(x, base - 30 * s); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, base - 32 * s, 2.6 * s, 0, 6.29);
+      ctx.fillStyle = '#ff5c5c'; ctx.fill();
+      return;
+    }
+    if(zi === 12){ // future city: a slim tower with cyan windows
+      var th = (74 + 42 * h) * s, tw2 = 26 * s;
+      ctx.fillStyle = col;
+      roundRect(x - tw2 / 2, base - th, tw2, th, 6 * s); ctx.fill();
+      ctx.fillStyle = 'rgba(126,240,255,0.9)';
+      var tSeed = (typeof seed === 'number' ? seed : Math.floor(h * 100000));
+      var trow = 0;
+      for(var twy = base - th + 8 * s; twy < base - 8 * s; twy += 11 * s, trow++){
+        var tcol = 0;
+        for(var twx = x - tw2 / 2 + 5 * s; twx < x + tw2 / 2 - 4 * s; twx += 9 * s, tcol++){
+          if(hashOf(tSeed * 149 + trow * 19 + tcol * 11) > 0.4) ctx.fillRect(twx, twy, 3.8 * s, 5 * s);
+        }
+      }
+      return;
+    }
     if(zi === 8){ // sea: a lighthouse standing on the pier
       ctx.fillStyle = dark ? '#a39a88' : '#f4efe4';
       ctx.beginPath();
@@ -2078,6 +2207,7 @@
     else if(kind === 'penguin') drawPenguin(c, P);
     else if(kind === 'robot') drawRobot(c, P);
     else if(kind === 'dragon') drawDragon(c, P);
+    else if(kind === 'angel') drawAngel(c, P);
     else drawRabbit(c, P);
   }
   // shared face for the animal runners: one eye, a nose, a mouth, a cheek
@@ -2447,6 +2577,58 @@
     c.fillStyle = 'rgba(242,139,171,0.4)'; c.fill();
   }
 
+  function drawAngel(c, P){
+    var r = 26;
+    var L = legLifts(P);
+
+    // feathered wing fanning up behind the back, flapping as it runs
+    var flap = Math.sin(P.t * (P.playing ? 9 : 4)) * 0.2;
+    c.save();
+    c.translate(-8, -10);
+    c.rotate(-0.35 - flap);
+    c.fillStyle = '#ffffff';
+    c.strokeStyle = '#ccd6e6'; c.lineWidth = 1.8;
+    var feathers = [[-24, -14, 15], [-27, -2, 13], [-24, 9, 11]];
+    for(var fi = 0; fi < feathers.length; fi++){
+      c.beginPath();
+      c.ellipse(feathers[fi][0], feathers[fi][1], feathers[fi][2], 6.5, -0.5, 0, 6.29);
+      c.fill(); c.stroke();
+    }
+    c.restore();
+
+    // legs + gold sandals
+    c.fillStyle = '#fff6e8';
+    rr(c, -12, 12, 8, 12 - L.l1, 3.5); c.fill();
+    rr(c, 5, 12, 8, 12 - L.l2, 3.5); c.fill();
+    c.fillStyle = '#e8b93e';
+    rr(c, -15, 21 - L.l1, 16, 8, 4); c.fill();
+    rr(c, 3, 21 - L.l2, 16, 8, 4); c.fill();
+
+    // body: a white robe with a gold sash
+    c.beginPath(); c.arc(0, 0, r, 0, 6.29);
+    c.fillStyle = '#fffdf5'; c.fill();
+    c.lineWidth = 2.5; c.strokeStyle = '#e0d3ac'; c.stroke();
+    c.save();
+    c.beginPath(); c.arc(0, 0, r - 1, 0, 6.29); c.clip();
+    c.translate(0, 2); c.rotate(0.6);
+    c.fillStyle = '#f2c14e';
+    c.fillRect(-30, -4, 60, 8);
+    c.restore();
+
+    // belly shade
+    c.beginPath(); c.ellipse(2, 11, 12, 8.5, 0, 0, 6.29);
+    c.fillStyle = '#fdf3da'; c.fill();
+
+    drawFace(c, P, '#5a4632');
+
+    // halo, bobbing above the head
+    var bob = Math.sin(P.t * 2.2) * 1.6;
+    c.beginPath(); c.ellipse(2, -36 + bob, 11, 3.8, 0, 0, 6.29);
+    c.lineWidth = 3; c.strokeStyle = '#f2c14e'; c.stroke();
+    c.beginPath(); c.ellipse(2, -36 + bob, 11, 3.8, 0, 0, 6.29);
+    c.lineWidth = 1.2; c.strokeStyle = 'rgba(255,236,170,0.9)'; c.stroke();
+  }
+
   function drawPlayer(gy){
     var hidden = invincible > 0 && Math.floor(player.blink) === 1 && state === 'playing';
     ctx.save();
@@ -2465,13 +2647,22 @@
     });
     ctx.restore();
 
-    // shield ring
-    if(player.shield){
+    // shield ring (with a stock badge when more than one charge is held)
+    if(player.shield > 0){
       ctx.save();
       ctx.translate(player.x, player.y - 6);
       ctx.beginPath(); ctx.arc(0, 0, player.r + 13 + Math.sin(elapsed * 5) * 2, 0, 6.29);
       ctx.fillStyle = 'rgba(154,220,255,0.16)'; ctx.fill();
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(87,182,232,0.85)'; ctx.stroke();
+      if(player.shield > 1){
+        ctx.beginPath(); ctx.arc(27, -27, 9, 0, 6.29);
+        ctx.fillStyle = '#57b6e8'; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 12px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(player.shield), 27, -26);
+      }
       ctx.restore();
     }
   }
