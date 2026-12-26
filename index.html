@@ -296,6 +296,22 @@
   /* menu + shop */
   .overlay{ overflow-y:auto; }
   .menu-chips{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  /* language switch (title screen only) */
+  .lang-toggle{
+    display:flex; gap:4px;
+    background:rgba(51,48,42,.45);
+    padding:4px; border-radius:999px;
+    pointer-events:auto;
+  }
+  .lang-btn{
+    font-family:inherit; font-weight:800; font-size:13.5px;
+    border:none; cursor:pointer;
+    padding:7px 16px; min-height:36px;
+    border-radius:999px;
+    background:transparent; color:#fff8ea;
+  }
+  .lang-btn.on{ background:#fffdf7; color:#33302a; }
+  .lang-btn:active{ transform:scale(.96); }
   .btn-col{ display:flex; flex-direction:column; gap:10px; align-items:center; }
   .btn-row{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; align-items:center; }
   .sub-btn{
@@ -315,31 +331,74 @@
     box-shadow:0 4px 0 rgba(120,90,40,.45);
   }
   .ghost-btn:active{ transform:translateY(3px); box-shadow:0 1px 0 rgba(120,90,40,.45); }
+  /* The shop screen is exactly the game screen's size: #ovShop
+     stays an absolute overlay inside .stage (inset:0 from the
+     .overlay base), so it covers the stage edge to edge, and
+     .shop-panel fills it completely — same width and same height
+     as the game screen, never larger, never the viewport. */
+  #ovShop{
+    padding:0;
+    overflow:hidden;
+  }
   .shop-panel{
     background:var(--panel); color:var(--ink);
     border-radius:18px;
     padding:18px 18px 20px;
-    box-shadow:0 14px 34px rgba(40,25,0,.35);
-    width:min(540px, 94vw);
-    max-height:94%;
+    box-shadow:none;
+    width:100%;
+    height:100%;
+    max-height:100%;
     overflow-y:auto;
     text-align:left;
+    display:flex; flex-direction:column;
   }
+  .shop-panel .shop-close{ position:sticky; bottom:0; flex:none; }
   .shop-panel h2{ margin:0; font-size:20px; font-weight:800; }
   .shop-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
   .shop-note{ margin:8px 0 0; font-size:13px; font-weight:700; color:var(--ink-soft); line-height:1.7; }
-  .shop-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(132px, 1fr)); gap:10px; margin:12px 0 16px; }
+  .shop-scroll-wrap{ position:relative; margin:12px 0 16px; }
+  .shop-grid{
+    display:flex; gap:10px;
+    overflow-x:auto; overflow-y:hidden;
+    padding:4px 2px 10px;
+    scroll-snap-type:x proximity;
+    scrollbar-width:thin;
+  }
+  .shop-arrow{
+    position:absolute; top:50%; transform:translateY(-50%);
+    width:38px; height:38px; border-radius:50%;
+    border:2px solid var(--line);
+    background:var(--panel); color:var(--ink);
+    font-size:16px; font-weight:800; line-height:1;
+    box-shadow:0 4px 12px rgba(90,60,10,.28);
+    cursor:pointer; z-index:3;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .shop-arrow.prev{ left:-8px; }
+  .shop-arrow.next{ right:-8px; }
+  .shop-arrow[hidden]{ display:none; }
+  .shop-arrow:active{ transform:translateY(-50%) scale(.93); }
   .char-card{
+    flex:0 0 148px;
+    scroll-snap-align:start;
     border:2px solid var(--line); border-radius:14px;
     padding:8px 8px 10px; text-align:center;
     background:var(--panel);
     display:flex; flex-direction:column; align-items:center; gap:2px;
   }
+  .char-card.locked{ opacity:.8; }
+  .char-card.locked canvas{ filter:grayscale(.9); opacity:.55; }
   .char-card.sel{ border-color:var(--accent); box-shadow:0 0 0 2px var(--accent) inset; }
   .char-card canvas{ width:84px; height:84px; display:block; }
   .char-name{ font-weight:800; font-size:15px; }
   .char-tier{ font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--accent); }
-  .char-ability{ font-size:11.5px; font-weight:700; color:var(--ink-soft); line-height:1.55; min-height:36px; }
+  .char-ability{ display:flex; flex-direction:column; gap:3px; width:100%; flex:1 1 auto; }
+  .ab-row{
+    background:var(--chip); border-radius:6px;
+    padding:2.5px 7px;
+    font-size:11.5px; font-weight:700; color:var(--ink-soft);
+    line-height:1.45; text-align:left;
+  }
   .char-price{ font-size:12.5px; font-weight:700; color:var(--ink-soft); min-height:18px; }
   .menu-char{
     margin:0; max-width:min(520px, 92vw);
@@ -381,9 +440,55 @@
   }
   .best-card .num{ font-size:30px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.15; }
   .best-card .cap{ font-size:12px; font-weight:700; color:var(--ink-soft); letter-spacing:.06em; }
+
+  /* back-to-title button on the game screen (returns to the logo) */
+  .hud-title-btn{
+    pointer-events:auto;
+    border:none; cursor:pointer;
+    background:rgba(255,253,247,.92);
+    color:#33302a;
+    font-family:inherit; font-size:13px; font-weight:800;
+    border-radius:999px;
+    padding:6px 16px 7px; min-height:32px;
+    box-shadow:0 3px 10px rgba(90,60,10,.18);
+  }
+  .hud-title-btn:active{ transform:scale(.95); }
+
+  /* ▼▼ ロゴスプラッシュ（ぴよっとばしと同じ仕様） ▼▼ */
+  #logoSplash{
+    position:fixed; inset:0; z-index:50;
+    background:#ffffff;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px;
+    cursor:pointer; user-select:none; -webkit-user-select:none;
+    -webkit-tap-highlight-color:transparent;
+    transition:opacity .35s ease, visibility 0s;
+  }
+  #logoSplash.hide{ opacity:0; pointer-events:none; visibility:hidden; transition:opacity .35s ease, visibility 0s .35s; }
+  #logoSplash img{
+    width:min(68vw, 430px); height:auto; display:block;
+    animation:logoIn .55s cubic-bezier(.25,1.2,.4,1) both;
+  }
+  #logoSplash .skip{
+    font-size:13.5px; font-weight:800; letter-spacing:.18em; color:#75858d;
+    opacity:0; transition:opacity .3s ease;
+  }
+  #logoSplash.ready .skip{ opacity:1; animation:logoPulse 1.6s ease-in-out infinite; }
+  @keyframes logoPulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.06); } }
+  @keyframes logoIn{ from{ opacity:0; transform:scale(.92) translateY(8px); } to{ opacity:1; transform:none; } }
+  @media (prefers-reduced-motion: reduce){
+    #logoSplash{ transition:none; }
+    #logoSplash img, #logoSplash.ready .skip{ animation:none; }
+  }
+  /* ▲▲ ロゴスプラッシュ ここまで ▲▲ */
 </style>
 </head>
 <body>
+<!-- ▼▼ ロゴスプラッシュ（ロゴはdata URIで同一ファイル内に埋め込み） ▼▼ -->
+<div id="logoSplash" role="button" tabindex="0" aria-label="タイトル画面へ進む">
+  <img src="data:image/webp;base64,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" alt="Sosiaky" />
+  <div class="skip" id="logoSkip">タップしてね</div>
+</div>
+<!-- ▲▲ ロゴスプラッシュ ここまで ▲▲ -->
 <div class="wrap">
 
   <div class="stage" id="stage" role="application" aria-label="ホップダッシュのゲーム画面。タップでジャンプします。">
@@ -410,26 +515,31 @@
       </div>
       <div class="hud-bottom">
         <span class="hud-zone" id="hudZone">平原</span>
-        <span class="hud-best">ベスト <span id="hudBest">0</span></span>
+        <button class="hud-title-btn" id="btnTitle" type="button" aria-label="タイトルへ戻る">タイトル</button>
+        <span class="hud-best"><span id="hudBestLabel">ベスト</span> <span id="hudBest">0</span></span>
       </div>
     </div>
 
     <div class="zone-banner" id="zoneBanner"></div>
 
-    <!-- menu -->
-    <div class="overlay" id="ovTitle">
-      <h1 class="game-title">ホップダッシュ</h1>
-      <p class="game-sub">タップひとつで、どこまでも。</p>
+    <!-- menu (title screen, shown after the logo) -->
+    <div class="overlay" id="ovTitle" hidden>
+      <div class="lang-toggle" role="group" aria-label="Language / 言語">
+        <button type="button" class="lang-btn" id="btnLangJa">日本語</button>
+        <button type="button" class="lang-btn" id="btnLangEn">English</button>
+      </div>
+      <h1 class="game-title" id="gameTitle">ホップダッシュ</h1>
+      <p class="game-sub" id="gameSub">タップひとつで、どこまでも。</p>
       <div class="menu-chips">
-        <span class="chip"><span class="dot"></span>通算 <span id="menuWallet">0</span> 枚</span>
-        <span class="chip">🏆 ベスト <span id="menuBest">0</span></span>
+        <span class="chip"><span class="dot"></span><span id="menuWalletLabel">通算</span> <span id="menuWallet">0</span> <span id="menuWalletUnit">枚</span></span>
+        <span class="chip">🏆 <span id="menuBestLabel">ベスト</span> <span id="menuBest">0</span></span>
       </div>
       <p class="menu-char" id="menuCharInfo">使用中：ウサギ</p>
       <div class="btn-col">
         <button class="big-btn" id="btnStart" type="button">▶ スタート</button>
         <button class="sub-btn" id="btnShop" type="button">🐾 キャラクター</button>
       </div>
-      <div class="howto">
+      <div class="howto" id="howtoBox">
         👆 タップ / <span class="key">Space</span> … ジャンプ<br />
         👆👆 空中でもう一度タップ … 2段ジャンプ<br />
         🕳️ 穴に落ちたらアウト
@@ -440,11 +550,15 @@
     <div class="overlay dim" id="ovShop" hidden>
       <div class="shop-panel">
         <div class="shop-head">
-          <h2>キャラクター</h2>
-          <span class="chip"><span class="dot"></span><span id="shopWallet">0</span> 枚</span>
+          <h2 id="shopTitle">キャラクター</h2>
+          <span class="chip"><span class="dot"></span><span id="shopWallet">0</span> <span id="shopWalletUnit">枚</span></span>
         </div>
-        <p class="shop-note">コインで買えます。買うほど強くなります。</p>
-        <div class="shop-grid" id="shopGrid"></div>
+        <p class="shop-note" id="shopNote">左から順番に買えます。買うほど強くなります。</p>
+        <div class="shop-scroll-wrap">
+          <div class="shop-grid" id="shopGrid"></div>
+          <button class="shop-arrow prev" id="btnShopPrev" type="button" aria-label="前のキャラクターへ" hidden>◀</button>
+          <button class="shop-arrow next" id="btnShopNext" type="button" aria-label="次のキャラクターへ" hidden>▶</button>
+        </div>
         <button class="big-btn shop-close" id="btnShopClose" type="button">とじる</button>
       </div>
     </div>
@@ -452,30 +566,30 @@
     <!-- game over -->
     <div class="overlay dim" id="ovOver" hidden>
       <div class="result-card">
-        <h2>ゲームオーバー</h2>
+        <h2 id="overTitle">ゲームオーバー</h2>
         <p class="cause" id="resCause"></p>
         <p class="newbest" id="newBest">★ ベスト更新！ ★</p>
         <div class="result-score" id="resScore">0</div>
         <div class="result-rows">
-          <span>距離</span><b><span id="resDist">0</span> m</b>
-          <span>コイン</span><b><span id="resCoins">0</span> 枚</b>
-          <span>通算コイン</span><b><span id="resWallet">0</span> 枚</b>
-          <span>最大コンボ</span><b>×<span id="resCombo">1</span></b>
-          <span>ベスト</span><b id="resBest">0</b>
+          <span id="resDistLabel">距離</span><b><span id="resDist">0</span> m</b>
+          <span id="resCoinsLabel">コイン</span><b><span id="resCoins">0</span> <span id="resCoinsUnit">枚</span></b>
+          <span id="resWalletLabel">通算コイン</span><b><span id="resWallet">0</span> <span id="resWalletUnit">枚</span></b>
+          <span id="resComboLabel">最大コンボ</span><b>×<span id="resCombo">1</span></b>
+          <span id="resBestLabel">ベスト</span><b id="resBest">0</b>
         </div>
       </div>
       <div class="btn-row">
         <button class="big-btn" id="btnRetry" type="button">↻ もう一度</button>
         <button class="ghost-btn" id="btnMenu" type="button">🏠 メニュー</button>
       </div>
-      <p class="tap-hint">画面タップでもリトライできます</p>
+      <p class="tap-hint" id="tapHint">画面タップでもリトライできます</p>
     </div>
 
     <!-- pause -->
     <div class="overlay dim" id="ovPause" hidden>
       <div class="result-card">
-        <h2>一時停止中</h2>
-        <p style="margin:6px 0 0; font-weight:700; color:var(--ink-soft);">スコア <span id="pauseScore">0</span></p>
+        <h2 id="pauseTitle">一時停止中</h2>
+        <p style="margin:6px 0 0; font-weight:700; color:var(--ink-soft);"><span id="pauseScoreLabel">スコア</span> <span id="pauseScore">0</span></p>
       </div>
       <div class="btn-row">
         <button class="big-btn" id="btnResume" type="button">▶ つづける</button>
@@ -486,15 +600,15 @@
 
   <div class="under">
     <div class="info-card">
-      <h3>あそびかた</h3>
-      <p><b>タップでジャンプ</b>、空中でもう一度タップで<b>2段ジャンプ</b>。岩やトゲをよけて、<b>地面の穴</b>を飛び越えよう。進むほど速くなります。</p>
+      <h3 id="howtoCardTitle">あそびかた</h3>
+      <p id="howtoPara"><b>タップでジャンプ</b>、空中でもう一度タップで<b>2段ジャンプ</b>。岩やトゲをよけて、<b>地面の穴</b>を飛び越えよう。進むほど速くなります。</p>
     </div>
     <div class="info-card best-card">
       <div class="num" id="sideBest">0</div>
-      <div class="cap">ベストスコア</div>
+      <div class="cap" id="sideBestCap">ベストスコア</div>
     </div>
     <div class="info-card zone-card">
-      <h3>ゾーンをみる</h3>
+      <h3 id="zoneCardTitle">ゾーンをみる</h3>
       <div class="zone-chips" id="zoneChips"></div>
       <p style="margin-top:2px;"><button class="tour-btn" id="btnTour" type="button">▶ おためしツアー（自動で全ゾーンをめぐる）</button></p>
     </div>
@@ -524,6 +638,7 @@
     if(bannerTO) clearTimeout(bannerTO);
     bannerTO = setTimeout(function(){ zoneBanner.className = 'zone-banner'; }, 1900);
   }
+  var ovLogo = document.getElementById('logoSplash');
   var ovTitle = document.getElementById('ovTitle');
   var ovOver = document.getElementById('ovOver');
   var ovPause = document.getElementById('ovPause');
@@ -568,7 +683,11 @@
     { name:'竹林',   sky0:'#8fd8c8', sky1:'#d8f3d0', sky2:'#f7f9dc', sun:'#ffd94d', mtn:'#7fb98a', hillF:'#8fce8f', hillN:'#5fb473', top:'#57a85e', dirt0:'#b98a4e', dirt1:'#8a6132', decor:'#3e9e57' },
     { name:'夕焼け', sky0:'#6f5aa8', sky1:'#e88a5a', sky2:'#ffd9a0', sun:'#ff9a3d', mtn:'#7a5570', hillF:'#a86a52', hillN:'#8a5340', top:'#b0763f', dirt0:'#a5713d', dirt1:'#7d5227', decor:'#5d4037' },
     { name:'宇宙基地', sky0:'#232a5e', sky1:'#46539b', sky2:'#8f7fc0', sun:'#e6ecff', mtn:'#2e3866', hillF:'#4b587f', hillN:'#3a4568', top:'#9aa7bd', dirt0:'#646e85', dirt1:'#454e63', decor:'#aebadd' },
-    { name:'未来都市', sky0:'#4fb3d9', sky1:'#9fe0e8', sky2:'#e8fbff', sun:'#fff3b0', mtn:'#7d94c4', hillF:'#6fc7b8', hillN:'#4fae9d', top:'#7d8ea3', dirt0:'#5d6c82', dirt1:'#42506a', decor:'#5f7f9e' }
+    { name:'未来都市', sky0:'#4fb3d9', sky1:'#9fe0e8', sky2:'#e8fbff', sun:'#fff3b0', mtn:'#7d94c4', hillF:'#6fc7b8', hillN:'#4fae9d', top:'#7d8ea3', dirt0:'#5d6c82', dirt1:'#42506a', decor:'#5f7f9e' },
+    { name:'異次元', sky0:'#2a1a5e', sky1:'#6a3fb5', sky2:'#c86fd8', sun:'#f7c6ff', mtn:'#3a2566', hillF:'#5a4a9e', hillN:'#463a82', top:'#8a6fd0', dirt0:'#4a3578', dirt1:'#2e2148', decor:'#9a7fe0' },
+    { name:'異世界', sky0:'#2fbfae', sky1:'#8fe8d8', sky2:'#fdf6d8', sun:'#fff3b0', mtn:'#5aa8a0', hillF:'#7ed6a8', hillN:'#52bd8a', top:'#6fce7e', dirt0:'#c9a05e', dirt1:'#a37c3e', decor:'#2f9e7e' },
+    { name:'魔王城', sky0:'#2a0f1e', sky1:'#5e1f2e', sky2:'#a83a3a', sun:'#ff6a4d', mtn:'#1e0a14', hillF:'#4a2430', hillN:'#381a26', top:'#5e2a30', dirt0:'#3d1e24', dirt1:'#241014', decor:'#5e2432' },
+    { name:'天界',   sky0:'#8fd8ff', sky1:'#dff6ff', sky2:'#fffbe8', sun:'#fff3b0', mtn:'#cfe8ff', hillF:'#ffffff', hillN:'#eef6ff', top:'#ffffff', dirt0:'#e8ddc0', dirt1:'#cfc09a', decor:'#ffffff' }
   ];
   var ZONE_LEN = 8000;      // 800 m per zone in a normal run
   var ZONE_LEN_TOUR = 1100; // zones roll by faster on the sightseeing tour
@@ -615,6 +734,90 @@
     return h - Math.floor(h);
   }
 
+  /* ---------------- language (日本語 / English) ----------------
+     The title screen carries a 日本語 / English switch. The choice
+     is kept on this device like the best score and the shop wallet
+     (same storage approach, same session-only fallback), and every
+     piece of UI text — menus, HUD, shop, character names and
+     abilities, zone names, results — is rendered through T() /
+     zoneName() / charName() so the whole game follows it. */
+  var LANG_KEY = 'hopdash_lang_v1';
+  var lang = 'ja';
+  try{
+    var savedLang = window.localStorage.getItem(LANG_KEY);
+    if(savedLang === 'en' || savedLang === 'ja'){ lang = savedLang; }
+  }catch(e){ /* storage unavailable: language lives in memory only */ }
+  function saveLang(){
+    try{ window.localStorage.setItem(LANG_KEY, lang); }catch(e){ /* ignore */ }
+  }
+  var ZONE_NAMES_EN = ['Plains', 'Forest', 'Desert', 'Beach', 'Snowy Peaks', 'Volcano', 'Village', 'City', 'Sea', 'Bamboo Grove', 'Sunset', 'Space Base', 'Future City', 'Other Dimension', 'Other World', 'Demon Castle', 'Heavens'];
+  var CHAR_NAMES_EN = { rabbit: 'Rabbit', cat: 'Cat', dog: 'Dog', penguin: 'Penguin', sheep: 'Sheep', bear: 'Bear', tiger: 'Tiger', lion: 'Lion', robot: 'Robot', unicorn: 'Unicorn', dragon: 'Dragon', angel: 'Angel' };
+  var MAGNET_EN = { '小': 'S', '中': 'M', '大': 'L', '特大': 'XL' };
+  var STR = {
+    ja: {
+      gameTitle: 'ホップダッシュ',
+      subtitle: 'タップひとつで、どこまでも。',
+      totalLabel: '通算', coinUnit: '枚', bestLabel: 'ベスト',
+      startBtn: '▶ スタート', shopBtn: '🐾 キャラクター',
+      howtoHtml: '👆 タップ / <span class="key">Space</span> … ジャンプ<br />👆👆 空中でもう一度タップ … 2段ジャンプ<br />🕳️ 穴に落ちたらアウト',
+      shopTitle: 'キャラクター',
+      shopNote: '左から順番に買えます。買うほど強くなります。',
+      shopClose: 'とじる',
+      overTitle: 'ゲームオーバー', newBest: '★ ベスト更新！ ★',
+      distLabel: '距離', coinsLabel: 'コイン', walletLabel: '通算コイン', comboLabel: '最大コンボ',
+      retryBtn: '↻ もう一度', menuBtn: '🏠 メニュー',
+      tapHint: '画面タップでもリトライできます',
+      pauseTitle: '一時停止中', scoreLabel: 'スコア', resumeBtn: '▶ つづける',
+      howtoCardTitle: 'あそびかた',
+      howtoParaHtml: '<b>タップでジャンプ</b>、空中でもう一度タップで<b>2段ジャンプ</b>。岩やトゲをよけて、<b>地面の穴</b>を飛び越えよう。進むほど速くなります。',
+      sideBestCap: 'ベストスコア', zoneCardTitle: 'ゾーンをみる',
+      tourBtn: '▶ おためしツアー（自動で全ゾーンをめぐる）',
+      using: '使用中：', areaSuffix: 'エリア', tourPrefix: 'ツアー中：', comboWord: 'コンボ',
+      causePit: '🕳️ 穴に落ちちゃった…', causeHit: '💥 障害物にぶつかっちゃった…',
+      reviveBanner: 'ふっかつ！',
+      inUse: '使用中', ownedLabel: '購入ずみ', locked: 'ロック中', buy: 'かう', select: 'えらぶ',
+      tapLogo: 'タップしてね', logoLabel: 'タイトル画面へ進む',
+      titleBtn: 'タイトル', backTitleLabel: 'タイトルへ戻る',
+      stageAria: 'ホップダッシュのゲーム画面。タップでジャンプします。',
+      soundAria: '音のオン・オフ', pauseAria: '一時停止', exitTourAria: 'ツアーをやめる',
+      prevAria: '前のキャラクターへ', nextAria: '次のキャラクターへ'
+    },
+    en: {
+      gameTitle: 'Hop Dash',
+      subtitle: 'One tap is all it takes — how far can you go?',
+      totalLabel: 'Total', coinUnit: 'coins', bestLabel: 'Best',
+      startBtn: '▶ Start', shopBtn: '🐾 Characters',
+      howtoHtml: '👆 Tap / <span class="key">Space</span> … Jump<br />👆👆 Tap again in mid-air … Double Jump<br />🕳️ Fall into a hole and you\'re out',
+      shopTitle: 'Characters',
+      shopNote: 'Characters unlock in order, left to right. Each one is stronger than the last.',
+      shopClose: 'Close',
+      overTitle: 'Game Over', newBest: '★ New Best! ★',
+      distLabel: 'Distance', coinsLabel: 'Coins', walletLabel: 'Total Coins', comboLabel: 'Max Combo',
+      retryBtn: '↻ Try Again', menuBtn: '🏠 Menu',
+      tapHint: 'You can also tap the screen to retry',
+      pauseTitle: 'Paused', scoreLabel: 'Score', resumeBtn: '▶ Resume',
+      howtoCardTitle: 'How to Play',
+      howtoParaHtml: '<b>Tap to jump</b>, and tap again in mid-air for a <b>double jump</b>. Dodge rocks and spikes, and leap over <b>holes in the ground</b>. The further you go, the faster it gets.',
+      sideBestCap: 'Best Score', zoneCardTitle: 'Preview Zones',
+      tourBtn: '▶ Sightseeing Tour (auto-runs through every zone)',
+      using: 'Playing as: ', areaSuffix: '', tourPrefix: 'Tour: ', comboWord: 'Combo',
+      causePit: '🕳️ You fell into a hole…', causeHit: '💥 You crashed into an obstacle…',
+      reviveBanner: 'Revived!',
+      inUse: 'In Use', ownedLabel: 'Owned', locked: 'Locked', buy: 'Buy', select: 'Select',
+      tapLogo: 'Tap to continue', logoLabel: 'Continue to title',
+      titleBtn: 'Title', backTitleLabel: 'Back to title',
+      stageAria: 'Hop Dash game screen. Tap to jump.',
+      soundAria: 'Toggle sound', pauseAria: 'Pause', exitTourAria: 'End tour',
+      prevAria: 'Previous characters', nextAria: 'More characters'
+    }
+  };
+  function T(k){
+    if(STR[lang] && STR[lang][k] !== undefined) return STR[lang][k];
+    return STR.ja[k] !== undefined ? STR.ja[k] : k;
+  }
+  function zoneName(i){ return lang === 'en' ? ZONE_NAMES_EN[i] : ZONES[i].name; }
+  function charName(ch){ return lang === 'en' ? (CHAR_NAMES_EN[ch.id] || ch.name) : ch.name; }
+
   /* ---------------- audio (WebAudio, no files) ---------------- */
   var AC = null, muted = false;
   function ac(){
@@ -651,7 +854,7 @@
 
   /* ---------------- game state ---------------- */
   var WORLD_H = 540;               // logical height units
-  var state = 'title';             // title | playing | paused | over
+  var state = 'logo';              // logo | title | playing | paused | over
   // Best score is kept on this device so it survives closing / reopening
   // the page. Storage can be unavailable (private mode, blocked cookies);
   // then the game simply falls back to a session-only best.
@@ -668,42 +871,72 @@
      characters bought with them are kept on this device too (same
      storage approach as the best score, with the same fallback). */
   var SHOP_KEY = 'hopdash_shop_v1';
-  /* Growth-type roster: the later (pricier) a character is, the stronger
-     it is — no trade-offs, each tier keeps the previous tier's perks and
-     adds more. Stats:
+  /* Growth-type roster: characters are bought strictly in order (the
+     shop locks each one until the previous is owned), and the later
+     (pricier) a character is, the stronger it is — each tier keeps
+     the previous tier's perks and adds more. Stats:
        maxJumps  air jumps allowed (2 = double jump, 3 = triple jump)
-       jumpMul   jump velocity multiplier (higher = higher jumps)
+       jumpMul   jump velocity multiplier (ジャンプ+ = 1.06)
        magnet    coin attraction radius in world units (0 = none)
-       hitScale  collision box scale (smaller = slips through more)
+       magnetLv  attraction tier name shown in the shop (小/中/大/特大)
+       hitScale  collision box scale (1 for the whole roster)
        coinMul   score multiplier for each coin picked up
        startShield  begins every run with a barrier already up
        shieldStock  how many barrier charges can be held at once
-       revive    times per run the character survives a fatal hit / fall */
+       revive    times per run the character survives a fatal hit / fall
+       startZone index of the zone a run starts in (0 = 平原) */
   var CHARACTERS = [
-    { id: 'rabbit',  name: 'ウサギ',   price: 0,
-      maxJumps: 2, jumpMul: 1.00, magnet: 0,   hitScale: 1.00, coinMul: 1, startShield: false, revive: 0,
-      ability: '標準性能' },
-    { id: 'cat',     name: 'ネコ',     price: 150,
-      maxJumps: 2, jumpMul: 1.04, magnet: 55,  hitScale: 0.94, coinMul: 1, startShield: false, revive: 0,
-      ability: 'コイン吸引・ジャンプ力アップ' },
-    { id: 'penguin', name: 'ペンギン', price: 400,
-      maxJumps: 2, jumpMul: 1.07, magnet: 70,  hitScale: 0.92, coinMul: 1, startShield: true,  shieldStock: 1, revive: 0,
-      ability: '吸引強化・バリア' },
-    { id: 'robot',   name: 'ロボット', price: 900,
-      maxJumps: 3, jumpMul: 1.07, magnet: 90,  hitScale: 0.90, coinMul: 1.5, startShield: true, shieldStock: 1, revive: 0,
-      ability: '3段ジャンプ・吸引大・コイン1.5倍' },
-    { id: 'dragon',  name: 'ドラゴン', price: 2000,
-      maxJumps: 3, jumpMul: 1.12, magnet: 115, hitScale: 0.85, coinMul: 2, startShield: true, shieldStock: 1, revive: 1,
-      ability: '3段ジャンプ・吸引特大・コイン2倍・復活' },
-    { id: 'angel',   name: '天使',     price: 4000,
-      maxJumps: 3, jumpMul: 1.15, magnet: 130, hitScale: 0.82, coinMul: 2, startShield: true, shieldStock: 2, revive: 1,
-      ability: '3段ジャンプ・吸引特大・バリア2重・復活' }
+    { id: 'rabbit',  name: 'ウサギ',     price: 0,
+      maxJumps: 2, jumpMul: 1.00, magnet: 0,   magnetLv: '',     hitScale: 1, coinMul: 1,   startShield: false, shieldStock: 1, revive: 0, startZone: 0 },
+    { id: 'cat',     name: 'ネコ',       price: 100,
+      maxJumps: 2, jumpMul: 1.00, magnet: 55,  magnetLv: '小',   hitScale: 1, coinMul: 1,   startShield: false, shieldStock: 1, revive: 0, startZone: 0 },
+    { id: 'dog',     name: 'イヌ',       price: 150,
+      maxJumps: 2, jumpMul: 1.06, magnet: 55,  magnetLv: '小',   hitScale: 1, coinMul: 1,   startShield: false, shieldStock: 1, revive: 0, startZone: 0 },
+    { id: 'penguin', name: 'ペンギン',   price: 200,
+      maxJumps: 2, jumpMul: 1.06, magnet: 75,  magnetLv: '中',   hitScale: 1, coinMul: 1,   startShield: false, shieldStock: 1, revive: 0, startZone: 0 },
+    { id: 'sheep',   name: 'ヒツジ',     price: 300,
+      maxJumps: 2, jumpMul: 1.06, magnet: 75,  magnetLv: '中',   hitScale: 1, coinMul: 1,   startShield: true,  shieldStock: 1, revive: 0, startZone: 0 },
+    { id: 'bear',    name: 'クマ',       price: 400,
+      maxJumps: 2, jumpMul: 1.06, magnet: 95,  magnetLv: '大',   hitScale: 1, coinMul: 1,   startShield: true,  shieldStock: 1, revive: 0, startZone: 1 },
+    { id: 'tiger',   name: 'トラ',       price: 600,
+      maxJumps: 3, jumpMul: 1.06, magnet: 95,  magnetLv: '大',   hitScale: 1, coinMul: 1,   startShield: true,  shieldStock: 1, revive: 0, startZone: 1 },
+    { id: 'lion',    name: 'ライオン',   price: 800,
+      maxJumps: 3, jumpMul: 1.06, magnet: 95,  magnetLv: '大',   hitScale: 1, coinMul: 1.5, startShield: true,  shieldStock: 1, revive: 0, startZone: 2 },
+    { id: 'robot',   name: 'ロボット',   price: 1200,
+      maxJumps: 3, jumpMul: 1.06, magnet: 120, magnetLv: '特大', hitScale: 1, coinMul: 1.5, startShield: true,  shieldStock: 1, revive: 0, startZone: 2 },
+    { id: 'unicorn', name: 'ユニコーン', price: 2000,
+      maxJumps: 3, jumpMul: 1.06, magnet: 120, magnetLv: '特大', hitScale: 1, coinMul: 1.5, startShield: true,  shieldStock: 1, revive: 1, startZone: 3 },
+    { id: 'dragon',  name: 'ドラゴン',   price: 3000,
+      maxJumps: 3, jumpMul: 1.06, magnet: 120, magnetLv: '特大', hitScale: 1, coinMul: 2,   startShield: true,  shieldStock: 1, revive: 1, startZone: 3 },
+    { id: 'angel',   name: 'テンシ',     price: 4000,
+      maxJumps: 3, jumpMul: 1.06, magnet: 120, magnetLv: '特大', hitScale: 1, coinMul: 2,   startShield: true,  shieldStock: 2, revive: 1, startZone: 3 }
   ];
   function charById(id){
     for(var ci = 0; ci < CHARACTERS.length; ci++){ if(CHARACTERS[ci].id === id) return CHARACTERS[ci]; }
     return CHARACTERS[0];
   }
   function stats(){ return charById(selChar); }
+  // The shop card lists EVERY ability a character has, one per row.
+  // The labels are built from the stats themselves, so what is
+  // written is always exactly what the character does — nothing
+  // hidden, nothing stale. Wording (chosen for clarity): attraction
+  // is コイン吸引（小/中/大/特大）, the stronger jump is ジャンプ+,
+  // and a character that can hold two barrier charges shows just
+  // バリア2重 — listing バリア as well would read like two
+  // separate perks when it is one perk, upgraded.
+  function abilityList(ch){
+    var en = lang === 'en';
+    var parts = [];
+    if(ch.magnet > 0) parts.push(en ? 'Coin Magnet (' + MAGNET_EN[ch.magnetLv] + ')' : 'コイン吸引（' + ch.magnetLv + '）');
+    if(ch.jumpMul > 1) parts.push(en ? 'Jump +' : 'ジャンプ+');
+    if((ch.shieldStock || 1) >= 2) parts.push(en ? 'Double Barrier' : 'バリア2重');
+    else if(ch.startShield) parts.push(en ? 'Barrier' : 'バリア');
+    if(ch.maxJumps >= 3) parts.push(en ? 'Triple Jump' : '3段ジャンプ');
+    if(ch.coinMul > 1) parts.push(en ? 'Coins ×' + ch.coinMul : 'コイン' + ch.coinMul + '倍');
+    if(ch.revive > 0) parts.push(en ? 'Revive' : '復活');
+    if(ch.startZone > 0) parts.push(en ? zoneName(ch.startZone) + ' Start' : ZONES[ch.startZone].name + 'スタート');
+    return parts.length ? parts : [en ? 'Basic' : '基本性能'];
+  }
   var wallet = 0;
   var owned = { rabbit: true };
   var selChar = 'rabbit';
@@ -767,16 +1000,25 @@
 
   function startGame(){
     reset();
+    // stronger characters start partway into the world instead of
+    // 平原 (クマ・トラ start in 森, ライオン・ロボット in 砂漠,
+    // ユニコーン and up in 浜辺); the sightseeing tour always
+    // starts at the beginning so it can show every zone in order
+    var startZoneIdx = tourMode ? 0 : (stats().startZone || 0);
+    if(startZoneIdx > 0){
+      dist = startZoneIdx * ZONE_LEN;
+      lastZone = startZoneIdx;
+    }
     state = 'playing';
     ovTitle.hidden = true;
     ovOver.hidden = true;
     ovPause.hidden = true;
-    ovShop.hidden = true;
+    hideShop();
     hud.hidden = false;
     document.getElementById('btnExitTour').hidden = !tourMode;
     document.getElementById('btnPause').hidden = tourMode;
     updateHud();
-    showBanner(ZONES[0].name + 'エリア');
+    showBanner(zoneName(startZoneIdx) + T('areaSuffix'));
     markChips();
   }
 
@@ -786,13 +1028,57 @@
     hud.hidden = true;
     ovOver.hidden = true;
     ovPause.hidden = true;
-    ovShop.hidden = true;
+    hideShop();
     ovTitle.hidden = false;
     reset();
     updateWalletUi();
     markChips();
   }
   function endTour(){ showMenu(); }
+
+  /* ▼▼ ロゴスプラッシュ制御（ぴよっとばしと同じ仕様）
+     最低 LOGO_MIN_MS は表示し、その後はタップするまで表示し続ける。
+     タップでタイトル画面へ。タイトルへ戻るときもロゴから表示し直す ▼▼ */
+  var LOGO_MIN_MS = 1000;
+  var logoSplash = { active: true, shownAt: Date.now(), ready: false };
+  var logoReadyTimer = null;
+  function showLogo(){
+    tourMode = false;
+    state = 'logo';
+    hud.hidden = true;
+    ovOver.hidden = true;
+    ovPause.hidden = true;
+    hideShop();
+    ovTitle.hidden = true;
+    reset();
+    updateWalletUi();
+    markChips();
+    ovLogo.classList.remove('hide');
+    ovLogo.classList.remove('ready');
+    logoSplash.active = true;
+    logoSplash.shownAt = Date.now();
+    logoSplash.ready = false;
+    if(logoReadyTimer) clearTimeout(logoReadyTimer);
+    logoReadyTimer = setTimeout(function(){
+      logoSplash.ready = true;
+      ovLogo.classList.add('ready');
+    }, LOGO_MIN_MS);
+  }
+  function dismissLogo(){
+    if(!logoSplash.active) return;
+    if(!logoSplash.ready && Date.now() - logoSplash.shownAt < LOGO_MIN_MS) return; /* 1秒は必ず出す */
+    logoSplash.active = false;
+    ovLogo.classList.add('hide');
+    showMenu();
+  }
+  /* Dismiss on click, not pointerdown: hiding the splash on
+     pointerdown lets the same tap's click fall through to whatever
+     title-screen button sits under the tap point (e.g. Characters). */
+  ovLogo.addEventListener('click', function(e){
+    e.preventDefault();
+    dismissLogo();
+  });
+  /* ▲▲ ロゴスプラッシュ制御 ここまで ▲▲ */
 
   function gameOver(cause){
     if(state === 'over') return;
@@ -812,7 +1098,7 @@
     var isBest = score > best;
     if(isBest){ best = score; saveBest(); }
     document.getElementById('resCause').textContent =
-      deathCause === 'pit' ? '🕳️ 穴に落ちちゃった…' : '💥 障害物にぶつかっちゃった…';
+      deathCause === 'pit' ? T('causePit') : T('causeHit');
     document.getElementById('resScore').textContent = score;
     document.getElementById('resDist').textContent = Math.floor(dist / 10);
     document.getElementById('resCoins').textContent = coins;
@@ -830,17 +1116,18 @@
 
   /* ---------------- spawning ---------------- */
   // Coins come in colours worth more than the plain gold one:
-  // gold 1, green 2, red 4, blue 8, purple 15, white 25. A colour is
-  // NOT picked at random from the whole set: higher colours unlock
-  // as the run crosses zones, two zones per step. 平原 and 森 hold
-  // gold only; once both are behind you (砂漠 onward) green starts
-  // appearing, then red from 雪山, blue from 村, purple from 海上,
-  // and white from 夕焼け.
+  // gold 1, green 2, red 4, blue 8, purple 15, white 25, pink 30,
+  // light blue 35, yellow-green 40, black 45. A colour is NOT picked
+  // at random from the whole set: higher colours unlock as the run
+  // crosses zones, two zones per step. 平原 and 森 hold gold only;
+  // once both are behind you (砂漠 onward) green starts appearing,
+  // then red from 雪山, blue from 村, purple from 海上, white from
+  // 夕焼け, pink from 未来都市, light blue and yellow-green from
+  // 異世界, and black — the most valuable of all — only in 天界.
   // On top of the unlock, the mix itself tilts with progress: at
   // each step the low-value colours get rarer and the high-value
   // ones more common, so the deeper you run, the more each coin
-  // line is worth on average (stage averages: 1.0 -> 1.28 -> 1.84
-  // -> 2.88 -> 4.46 -> 6.34). COIN_WEIGHTS[stage] holds the relative
+  // line is worth on average. COIN_WEIGHTS[stage] holds the relative
   // odds of each colour at that stage, gold first.
   // A coin's colour is decided by the zone the coin itself sits in
   // (its absolute world distance), not by where the player is when
@@ -851,19 +1138,27 @@
     { val: 4,  fill: '#f0563f', edge: '#c23a26', inner: '#ff9a86' },
     { val: 8,  fill: '#3f8ef0', edge: '#2568c2', inner: '#9ac8ff' },
     { val: 15, fill: '#a55eea', edge: '#7d3fc4', inner: '#d3a6ff' },
-    { val: 25, fill: '#ffffff', edge: '#98a2b5', inner: '#eef3fa' }
+    { val: 25, fill: '#ffffff', edge: '#98a2b5', inner: '#eef3fa' },
+    { val: 30, fill: '#ff7fb8', edge: '#d14d8f', inner: '#ffc2dd' },
+    { val: 35, fill: '#4fd8e8', edge: '#22a7bd', inner: '#b3f2fa' },
+    { val: 40, fill: '#b8e62e', edge: '#8cbd1a', inner: '#e2f79a' },
+    { val: 45, fill: '#3a3a42', edge: '#17171c', inner: '#6a6a76' }
   ];
   var COIN_WEIGHTS = [
-    [100],                  // stage 0: 平原・森 — gold only
-    [72, 28],               // stage 1: 砂漠・浜辺 — green mixes in
-    [52, 30, 18],           // stage 2: 雪山・火山 — gold under half
-    [36, 30, 20, 14],       // stage 3: 村・街
-    [24, 28, 22, 16, 10],   // stage 4: 海上・竹林 — purple joins
-    [16, 24, 24, 18, 12, 6] // stage 5: 夕焼け以降 — white joins, gold is rare
+    [100],                              // stage 0: 平原・森 — gold only
+    [72, 28],                           // stage 1: 砂漠・浜辺 — green mixes in
+    [52, 30, 18],                       // stage 2: 雪山・火山 — gold under half
+    [36, 30, 20, 14],                   // stage 3: 村・街
+    [24, 28, 22, 16, 10],               // stage 4: 海上・竹林 — purple joins
+    [16, 24, 24, 18, 12, 6],            // stage 5: 夕焼け・宇宙基地 — white joins
+    [12, 20, 22, 18, 14, 9, 5],         // stage 6: 未来都市・異次元 — pink joins
+    [9, 16, 20, 18, 14, 10, 7, 4, 2],   // stage 7: 異世界・魔王城 — light blue + yellow-green join
+    [7, 13, 18, 18, 15, 11, 8, 5, 3, 2] // stage 8: 天界 — black joins, gold is rare
   ];
   function coinMaxTierAt(worldDist){
     // zones 0-1 -> gold only, 2-3 -> +green, 4-5 -> +red,
-    // 6-7 -> +blue, 8-9 -> +purple, 10 and beyond -> +white
+    // 6-7 -> +blue, 8-9 -> +purple, 10-11 -> +white,
+    // 12-13 -> +pink, 14-15 -> +light blue/yellow-green, 16 -> +black
     var tier = Math.floor(zoneIdxAt(worldDist) / 2);
     return Math.min(tier, COIN_TYPES.length - 1);
   }
@@ -985,7 +1280,7 @@
     }
   }
 
-  // Dragon-only perk: survive one fatal hit or fall per run.
+  // Revive perk (ユニコーン and up): survive one fatal hit or fall per run.
   function useRevive(x, y){
     if(player.revive <= 0) return false;
     player.revive -= 1;
@@ -993,11 +1288,12 @@
     sShield();
     burst(x, y, '#ffd94d', 16);
     burst(x, y, '#ffffff', 10);
-    showBanner('ふっかつ！');
+    showBanner(T('reviveBanner'));
     return true;
   }
 
   function pressAction(){
+    if(state === 'logo'){ dismissLogo(); return; }
     ac();
     if(tourMode) return; // the tour drives itself; ✕ button ends it
     if(state === 'title'){ return; } // the menu's buttons start the game
@@ -1019,8 +1315,10 @@
   document.getElementById('btnMenu').addEventListener('click', function(e){ e.stopPropagation(); showMenu(); });
   document.getElementById('btnMenu2').addEventListener('click', function(e){ e.stopPropagation(); showMenu(); });
   document.getElementById('btnRetry').addEventListener('click', function(e){ e.stopPropagation(); ac(); tourMode = false; startGame(); });
-  document.getElementById('btnTour').addEventListener('click', function(e){ e.stopPropagation(); ac(); tourMode = true; startGame(); });
+  document.getElementById('btnTour').addEventListener('click', function(e){ e.stopPropagation(); if(state === 'logo') return; ac(); tourMode = true; startGame(); });
   document.getElementById('btnExitTour').addEventListener('click', function(e){ e.stopPropagation(); endTour(); });
+  /* back to title: returns all the way to the logo screen */
+  document.getElementById('btnTitle').addEventListener('click', function(e){ e.stopPropagation(); this.blur(); showLogo(); });
 
   /* zone preview chips (title-screen scenery) */
   var chipsWrap = document.getElementById('zoneChips');
@@ -1036,15 +1334,15 @@
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'zchip';
-      b.textContent = z.name;
+      b.textContent = zoneName(i);
       b.addEventListener('click', function(){
         previewZone = i;
-        if(state === 'playing' || state === 'paused') return;
+        if(state === 'playing' || state === 'paused' || state === 'logo') return;
         tourMode = false;
         state = 'title';
         ovOver.hidden = true;
         ovPause.hidden = true;
-        ovShop.hidden = true;
+        hideShop();
         hud.hidden = true;
         ovTitle.hidden = false;
         reset();
@@ -1090,54 +1388,75 @@
     if(mb) mb.textContent = best;
     var mc = document.getElementById('menuCharInfo');
     if(mc){
-      mc.textContent = '使用中：' + stats().name;
+      mc.textContent = T('using') + charName(stats());
     }
   }
-  function openShop(){ renderShop(); ovShop.hidden = false; }
-  function closeShop(){ ovShop.hidden = true; }
+  /* The shop screen matches the game screen exactly: #ovShop is
+     an absolute overlay inside the stage (see the CSS), so it
+     covers precisely the stage's area and nothing beyond it. */
+  function openShop(){
+    renderShop();
+    ovShop.hidden = false;
+  }
+  function hideShop(){
+    ovShop.hidden = true;
+  }
+  function closeShop(){ hideShop(); }
   function renderShop(){
     var grid = document.getElementById('shopGrid');
     grid.innerHTML = '';
     CHARACTERS.forEach(function(ch, idx){
+      // sequential unlock: a character stays locked until every
+      // character before it in the roster has been bought
+      var locked = false;
+      for(var li = 0; li < idx; li++){ if(!owned[CHARACTERS[li].id]){ locked = true; break; } }
       var card = document.createElement('div');
-      card.className = 'char-card' + (selChar === ch.id ? ' sel' : '');
+      card.className = 'char-card' + (selChar === ch.id ? ' sel' : '') + (locked ? ' locked' : '');
       var cvs = document.createElement('canvas');
       cvs.width = 168; cvs.height = 168;
       cvs.setAttribute('aria-hidden', 'true');
       card.appendChild(cvs);
       var nm = document.createElement('div');
       nm.className = 'char-name';
-      nm.textContent = ch.name;
+      nm.textContent = charName(ch);
       card.appendChild(nm);
       var ab = document.createElement('div');
       ab.className = 'char-ability';
-      ab.textContent = ch.ability;
+      abilityList(ch).forEach(function(label){
+        var row = document.createElement('div');
+        row.className = 'ab-row';
+        row.textContent = label;
+        ab.appendChild(row);
+      });
       card.appendChild(ab);
       var pr = document.createElement('div');
       pr.className = 'char-price';
       var btn = document.createElement('button');
       btn.type = 'button';
       if(selChar === ch.id){
-        pr.textContent = '使用中';
-        btn.className = 'char-btn'; btn.disabled = true; btn.textContent = '使用中';
+        pr.textContent = T('inUse');
+        btn.className = 'char-btn'; btn.disabled = true; btn.textContent = T('inUse');
       } else if(owned[ch.id]){
-        pr.textContent = '購入ずみ';
-        btn.className = 'char-btn select'; btn.textContent = 'えらぶ';
+        pr.textContent = T('ownedLabel');
+        btn.className = 'char-btn select'; btn.textContent = T('select');
         btn.addEventListener('click', function(){
           selChar = ch.id; saveShop(); sCoin(3); renderShop();
         });
+      } else if(locked){
+        pr.textContent = '🪙 ' + ch.price + ' ' + T('coinUnit');
+        btn.className = 'char-btn'; btn.disabled = true; btn.textContent = '🔒 ' + T('locked');
       } else {
-        pr.textContent = '🪙 ' + ch.price + ' 枚';
+        pr.textContent = '🪙 ' + ch.price + ' ' + T('coinUnit');
         btn.className = 'char-btn';
         if(wallet >= ch.price){
-          btn.textContent = 'かう';
+          btn.textContent = T('buy');
           btn.addEventListener('click', function(){
             wallet -= ch.price; owned[ch.id] = true; selChar = ch.id;
             saveShop(); updateWalletUi(); sCoin(6); renderShop();
           });
         } else {
           btn.disabled = true;
-          btn.textContent = 'あと ' + (ch.price - wallet) + ' 枚';
+          btn.textContent = lang === 'en' ? (ch.price - wallet) + ' more' : 'あと ' + (ch.price - wallet) + ' 枚';
         }
       }
       card.appendChild(pr);
@@ -1146,7 +1465,25 @@
       drawPreview(cvs, ch.id);
     });
     updateWalletUi();
+    requestAnimationFrame(updateShopArrows);
   }
+  /* shop scroll arrows: shown only while the row can actually be
+     scrolled in that direction, so it is obvious the character
+     cards continue sideways */
+  var shopGridEl = document.getElementById('shopGrid');
+  var btnShopPrev = document.getElementById('btnShopPrev');
+  var btnShopNext = document.getElementById('btnShopNext');
+  function updateShopArrows(){
+    if(!shopGridEl || !btnShopPrev || !btnShopNext) return;
+    var max = shopGridEl.scrollWidth - shopGridEl.clientWidth;
+    var can = max > 4;
+    btnShopPrev.hidden = !can || shopGridEl.scrollLeft <= 2;
+    btnShopNext.hidden = !can || shopGridEl.scrollLeft >= max - 2;
+  }
+  if(shopGridEl){ shopGridEl.addEventListener('scroll', updateShopArrows, { passive: true }); }
+  if(btnShopPrev){ btnShopPrev.addEventListener('click', function(e){ e.stopPropagation(); shopGridEl.scrollBy({ left: -320, behavior: 'smooth' }); }); }
+  if(btnShopNext){ btnShopNext.addEventListener('click', function(e){ e.stopPropagation(); shopGridEl.scrollBy({ left: 320, behavior: 'smooth' }); }); }
+  window.addEventListener('resize', updateShopArrows);
   function drawPreview(cvs, kind){
     var c2 = cvs.getContext('2d');
     var S = cvs.width;
@@ -1158,7 +1495,96 @@
     c2.restore();
   }
 
+  /* ---------------- language switching ----------------
+     applyLang() re-renders every static label in the current
+     language; the dynamic text (HUD, banners, shop cards, results)
+     is produced through T() / zoneName() / charName() at the moment
+     it is drawn, so it follows automatically. */
+  function setText(id, txt){
+    var el = document.getElementById(id);
+    if(el) el.textContent = txt;
+  }
+  function applyLang(){
+    document.documentElement.lang = lang === 'en' ? 'en' : 'ja';
+    document.title = T('gameTitle');
+    var bJa = document.getElementById('btnLangJa');
+    var bEn = document.getElementById('btnLangEn');
+    if(bJa) bJa.className = 'lang-btn' + (lang === 'ja' ? ' on' : '');
+    if(bEn) bEn.className = 'lang-btn' + (lang === 'en' ? ' on' : '');
+    stage.setAttribute('aria-label', T('stageAria'));
+    setText('logoSkip', T('tapLogo'));
+    if(ovLogo) ovLogo.setAttribute('aria-label', T('logoLabel'));
+    setText('btnTitle', T('titleBtn'));
+    var bt = document.getElementById('btnTitle');
+    if(bt) bt.setAttribute('aria-label', T('backTitleLabel'));
+    setText('gameTitle', T('gameTitle'));
+    setText('gameSub', T('subtitle'));
+    setText('menuWalletLabel', T('totalLabel'));
+    setText('menuWalletUnit', T('coinUnit'));
+    setText('menuBestLabel', T('bestLabel'));
+    setText('hudBestLabel', T('bestLabel'));
+    setText('btnStart', T('startBtn'));
+    setText('btnShop', T('shopBtn'));
+    var hb = document.getElementById('howtoBox');
+    if(hb) hb.innerHTML = T('howtoHtml');
+    setText('shopTitle', T('shopTitle'));
+    setText('shopWalletUnit', T('coinUnit'));
+    setText('shopNote', T('shopNote'));
+    setText('btnShopClose', T('shopClose'));
+    setText('overTitle', T('overTitle'));
+    setText('newBest', T('newBest'));
+    setText('resDistLabel', T('distLabel'));
+    setText('resCoinsLabel', T('coinsLabel'));
+    setText('resCoinsUnit', T('coinUnit'));
+    setText('resWalletLabel', T('walletLabel'));
+    setText('resWalletUnit', T('coinUnit'));
+    setText('resComboLabel', T('comboLabel'));
+    setText('resBestLabel', T('bestLabel'));
+    setText('btnRetry', T('retryBtn'));
+    setText('btnMenu', T('menuBtn'));
+    setText('btnMenu2', T('menuBtn'));
+    setText('tapHint', T('tapHint'));
+    setText('pauseTitle', T('pauseTitle'));
+    setText('pauseScoreLabel', T('scoreLabel'));
+    setText('btnResume', T('resumeBtn'));
+    setText('howtoCardTitle', T('howtoCardTitle'));
+    var hp = document.getElementById('howtoPara');
+    if(hp) hp.innerHTML = T('howtoParaHtml');
+    setText('sideBestCap', T('sideBestCap'));
+    setText('zoneCardTitle', T('zoneCardTitle'));
+    setText('btnTour', T('tourBtn'));
+    var bs = document.getElementById('btnSound');
+    if(bs) bs.setAttribute('aria-label', T('soundAria'));
+    var bp = document.getElementById('btnPause');
+    if(bp) bp.setAttribute('aria-label', T('pauseAria'));
+    var be = document.getElementById('btnExitTour');
+    if(be) be.setAttribute('aria-label', T('exitTourAria'));
+    if(btnShopPrev) btnShopPrev.setAttribute('aria-label', T('prevAria'));
+    if(btnShopNext) btnShopNext.setAttribute('aria-label', T('nextAria'));
+    if(chipsWrap){
+      var cs = chipsWrap.children;
+      for(var ci = 0; ci < cs.length; ci++){ cs[ci].textContent = zoneName(ci); }
+    }
+    updateWalletUi();
+    renderShop();
+    if(typeof score === 'number') updateHud();
+    markChips();
+  }
+  function setLang(l){
+    if(l !== 'en' && l !== 'ja') return;
+    lang = l;
+    saveLang();
+    applyLang();
+  }
+  document.getElementById('btnLangJa').addEventListener('click', function(e){ e.stopPropagation(); this.blur(); setLang('ja'); });
+  document.getElementById('btnLangEn').addEventListener('click', function(e){ e.stopPropagation(); this.blur(); setLang('en'); });
+
   window.addEventListener('keydown', function(e){
+    if(state === 'logo' && (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Enter')){
+      e.preventDefault();
+      dismissLogo();
+      return;
+    }
     if(e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW'){
       e.preventDefault();
       if(state === 'paused'){ resumeGame(); return; }
@@ -1169,7 +1595,7 @@
       pressAction();
     }
     if(e.code === 'KeyP' || e.code === 'Escape'){
-      if(state === 'title' && !ovShop.hidden){ ovShop.hidden = true; }
+      if(state === 'title' && !ovShop.hidden){ closeShop(); }
       else if(state === 'playing'){ pauseGame(); }
       else if(state === 'paused'){ resumeGame(); }
     }
@@ -1212,7 +1638,7 @@
     var ziNow = zoneIdxAt(dist);
     if(ziNow !== lastZone){
       lastZone = ziNow;
-      showBanner(ZONES[ziNow].name + 'エリア');
+      showBanner(zoneName(ziNow) + T('areaSuffix'));
       tone(660, 0.12, 'triangle', 0.05, 990);
     }
 
@@ -1382,10 +1808,10 @@
     hudCoins.textContent = coins;
     hudDist.textContent = Math.floor(dist / 10);
     hudBest.textContent = best;
-    hudZone.textContent = (tourMode ? 'ツアー中：' : '') + ZONES[zoneIdxAt(dist)].name;
+    hudZone.textContent = (tourMode ? T('tourPrefix') : '') + zoneName(zoneIdxAt(dist));
     var mult = Math.min(5, 1 + Math.floor(Math.max(0, combo - 1) / 4));
     if(combo >= 4){
-      hudCombo.textContent = 'コンボ ×' + mult;
+      hudCombo.textContent = T('comboWord') + ' ×' + mult;
       hudCombo.className = 'chip combo on';
     } else {
       hudCombo.className = 'chip combo';
@@ -1664,6 +2090,28 @@
       } else if(gz === 12){ // future city: a small neon marker on the walkway
         ctx.fillStyle = 'rgba(126,240,255,0.85)';
         roundRect(txx, gy + 32, 9, 2.6, 1.3); ctx.fill();
+      } else if(gz === 13){ // other dimension: a crystal shard sprouting from the ground
+        ctx.beginPath();
+        ctx.moveTo(txx, gy + 39); ctx.lineTo(txx + 4, gy + 28); ctx.lineTo(txx + 8, gy + 39);
+        ctx.closePath();
+        ctx.fillStyle = dark ? '#8a6fd0' : '#b18ae8'; ctx.fill();
+      } else if(gz === 14){ // other world: a tiny mushroom
+        ctx.fillStyle = '#e8f6ff';
+        ctx.fillRect(txx + 2.4, gy + 33, 3.2, 6);
+        ctx.beginPath(); ctx.arc(txx + 4, gy + 33, 5.4, Math.PI, 0);
+        ctx.fillStyle = '#3fae8a'; ctx.fill();
+      } else if(gz === 15){ // demon lands: an ember glowing in the ground
+        ctx.beginPath(); ctx.arc(txx + 4, gy + 35, 5.4, 0, 6.29);
+        ctx.fillStyle = 'rgba(255,122,42,0.3)'; ctx.fill();
+        ctx.beginPath(); ctx.arc(txx + 4, gy + 35, 2.6, 0, 6.29);
+        ctx.fillStyle = '#ff7a2a'; ctx.fill();
+      } else if(gz === 16){ // heavens: a gold sparkle resting on the clouds
+        ctx.fillStyle = 'rgba(242,193,78,0.9)';
+        ctx.beginPath();
+        ctx.moveTo(txx + 4, gy + 28); ctx.lineTo(txx + 5.4, gy + 32.6); ctx.lineTo(txx + 10, gy + 34);
+        ctx.lineTo(txx + 5.4, gy + 35.4); ctx.lineTo(txx + 4, gy + 40); ctx.lineTo(txx + 2.6, gy + 35.4);
+        ctx.lineTo(txx - 2, gy + 34); ctx.lineTo(txx + 2.6, gy + 32.6);
+        ctx.closePath(); ctx.fill();
       } else if(hash > 0.86){ // grassy zones: a flower (forest: a mushroom)
         if(gz === 1 && hash > 0.93){
           ctx.fillStyle = '#fff3d9';
@@ -1966,6 +2414,72 @@
       }
       return;
     }
+    if(zi === 13){ // other dimension: a floating island with a crystal on top
+      var fy = base - 58 - 52 * h;
+      ctx.beginPath();
+      ctx.ellipse(x + seg / 2, fy, seg * 0.3, 13, 0, 0, 6.29);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x + seg * 0.28, fy + 5);
+      ctx.lineTo(x + seg / 2, fy + 36);
+      ctx.lineTo(x + seg * 0.72, fy + 5);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(230,180,255,0.85)';
+      ctx.beginPath();
+      ctx.moveTo(x + seg * 0.44, fy - 28);
+      ctx.lineTo(x + seg * 0.5, fy - 6);
+      ctx.lineTo(x + seg * 0.56, fy - 28);
+      ctx.lineTo(x + seg * 0.5, fy - 37);
+      ctx.closePath(); ctx.fill();
+      return;
+    }
+    if(zi === 14){ // other world: crystal spires
+      var spires = [0.25, 0.52, 0.78];
+      for(var cs = 0; cs < 3; cs++){
+        var cx2 = x + seg * spires[cs];
+        var ch2 = (88 + 66 * hashOf(idx * 17 + cs * 5)) * (cs === 1 ? 1.3 : 1);
+        var cw2 = 17 + 7 * hashOf(idx * 19 + cs);
+        ctx.beginPath();
+        ctx.moveTo(cx2 - cw2, base);
+        ctx.lineTo(cx2, base - ch2);
+        ctx.lineTo(cx2 + cw2, base);
+        ctx.closePath(); ctx.fill();
+      }
+      return;
+    }
+    if(zi === 15){ // demon castle: a black fortress with glowing windows
+      var cw3 = seg * 0.52, cx3 = x + seg * 0.24, chh = 92 + 28 * h;
+      ctx.fillRect(cx3, base - chh * 0.6, cw3, chh * 0.6);
+      ctx.fillRect(cx3 - 6, base - chh * 0.84, 28, chh * 0.84);
+      ctx.fillRect(cx3 + cw3 - 22, base - chh * 0.84, 28, chh * 0.84);
+      ctx.fillRect(cx3 + cw3 / 2 - 13, base - chh, 26, chh);
+      ctx.beginPath();
+      ctx.moveTo(cx3 - 10, base - chh * 0.84); ctx.lineTo(cx3 + 8, base - chh * 1.02); ctx.lineTo(cx3 + 26, base - chh * 0.84); ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx3 + cw3 - 26, base - chh * 0.84); ctx.lineTo(cx3 + cw3 - 8, base - chh * 1.02); ctx.lineTo(cx3 + cw3 + 10, base - chh * 0.84); ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx3 + cw3 / 2 - 16, base - chh); ctx.lineTo(cx3 + cw3 / 2, base - chh * 1.16); ctx.lineTo(cx3 + cw3 / 2 + 16, base - chh); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ff5c3a';
+      ctx.fillRect(cx3 + cw3 / 2 - 3, base - chh * 0.72, 6, 9);
+      ctx.fillRect(cx3 + 5, base - chh * 0.58, 5, 7);
+      ctx.fillRect(cx3 + cw3 - 10, base - chh * 0.58, 5, 7);
+      return;
+    }
+    if(zi === 16){ // heavens: marble pillars standing on the clouds
+      var pxs = [0.22, 0.55, 0.85];
+      for(var pl = 0; pl < 3; pl++){
+        var pxp = x + seg * pxs[pl];
+        var phh = 72 + 42 * hashOf(idx * 23 + pl * 3);
+        ctx.fillRect(pxp - 8, base - phh, 16, phh);
+        ctx.fillRect(pxp - 12, base - phh - 7, 24, 7);
+        ctx.fillRect(pxp - 12, base - 5, 24, 5);
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.beginPath();
+      ctx.ellipse(x + seg * 0.42, base - 3, seg * 0.34, 10, 0, 0, 6.29);
+      ctx.fill();
+      return;
+    }
     // plains / beach / village / sunset: a mountain (a little lower for the village)
     if(zi === 6) peak *= 0.72;
     ctx.beginPath();
@@ -2160,6 +2674,54 @@
       }
       return;
     }
+    if(zi === 13){ // other dimension: a small crystal hovering over the ground
+      var hov = Math.sin(performance.now() / 500 + seed) * 3;
+      ctx.save();
+      ctx.translate(x, base - 34 * s + hov);
+      ctx.rotate(0.2 * Math.sin(performance.now() / 700 + seed));
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(0, -14 * s); ctx.lineTo(8 * s, 0); ctx.lineTo(0, 14 * s); ctx.lineTo(-8 * s, 0);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.beginPath();
+      ctx.moveTo(0, -14 * s); ctx.lineTo(8 * s, 0); ctx.lineTo(0, 2 * s); ctx.lineTo(-8 * s, 0);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+      return;
+    }
+    if(zi === 14){ // other world: a glowing mushroom
+      ctx.fillStyle = '#e8f6ff';
+      ctx.fillRect(x - 3.4 * s, base - 14 * s, 6.8 * s, 14 * s);
+      ctx.beginPath(); ctx.arc(x, base - 14 * s, 13 * s, Math.PI, 0);
+      ctx.fillStyle = col; ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath(); ctx.arc(x - 5 * s, base - 19 * s, 2.2 * s, 0, 6.29); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 4 * s, base - 22 * s, 1.8 * s, 0, 6.29); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 1 * s, base - 16 * s, 1.5 * s, 0, 6.29); ctx.fill();
+      return;
+    }
+    if(zi === 15){ // demon lands: a dark obelisk with a burning slit window
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(x - 9 * s, base);
+      ctx.lineTo(x - 6 * s, base - 44 * s);
+      ctx.lineTo(x, base - 52 * s);
+      ctx.lineTo(x + 6 * s, base - 44 * s);
+      ctx.lineTo(x + 9 * s, base);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ff5c3a';
+      ctx.fillRect(x - 1.6 * s, base - 34 * s, 3.2 * s, 9 * s);
+      return;
+    }
+    if(zi === 16){ // heavens: a slim white pillar with gold trim
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x - 5 * s, base - 46 * s, 10 * s, 46 * s);
+      ctx.fillStyle = '#f2c14e';
+      ctx.fillRect(x - 8 * s, base - 52 * s, 16 * s, 6 * s);
+      ctx.fillRect(x - 8 * s, base - 5 * s, 16 * s, 5 * s);
+      return;
+    }
     if(zi === 8){ // sea: a lighthouse standing on the pier
       ctx.fillStyle = dark ? '#a39a88' : '#f4efe4';
       ctx.beginPath();
@@ -2204,8 +2766,14 @@
   }
   function drawRunner(c, kind, P){
     if(kind === 'cat') drawCat(c, P);
+    else if(kind === 'dog') drawDog(c, P);
     else if(kind === 'penguin') drawPenguin(c, P);
+    else if(kind === 'sheep') drawSheep(c, P);
+    else if(kind === 'bear') drawBear(c, P);
+    else if(kind === 'tiger') drawTiger(c, P);
+    else if(kind === 'lion') drawLion(c, P);
     else if(kind === 'robot') drawRobot(c, P);
+    else if(kind === 'unicorn') drawUnicorn(c, P);
     else if(kind === 'dragon') drawDragon(c, P);
     else if(kind === 'angel') drawAngel(c, P);
     else drawRabbit(c, P);
@@ -2421,6 +2989,367 @@
     // cheek
     c.beginPath(); c.arc(15, -1, 4.2, 0, 6.29);
     c.fillStyle = 'rgba(242,139,171,0.5)'; c.fill();
+  }
+
+  function drawDog(c, P){
+    var r = 26;
+    var L = legLifts(P);
+
+    // tail, wagging up behind
+    var wag = Math.sin(P.t * 9) * 4;
+    c.strokeStyle = '#c98d54'; c.lineWidth = 7; c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(-19, 8);
+    c.quadraticCurveTo(-32, 2, -28 + wag, -13);
+    c.stroke();
+
+    // legs + cream paws
+    c.fillStyle = '#d9a05e';
+    rr(c, -12, 12, 8, 12 - L.l1, 3.5); c.fill();
+    rr(c, 5, 12, 8, 12 - L.l2, 3.5); c.fill();
+    c.fillStyle = '#fdf1dc';
+    rr(c, -15, 21 - L.l1, 16, 8, 4); c.fill();
+    rr(c, 3, 21 - L.l2, 16, 8, 4); c.fill();
+
+    // body
+    c.beginPath(); c.arc(0, 0, r, 0, 6.29);
+    c.fillStyle = '#e2ac66'; c.fill();
+    c.lineWidth = 2.5; c.strokeStyle = '#c08c46'; c.stroke();
+
+    // belly
+    c.beginPath(); c.ellipse(2, 9, 13, 10, 0, 0, 6.29);
+    c.fillStyle = '#f7e3c2'; c.fill();
+
+    // floppy ears, hanging down over the sides of the head
+    var flop = P.grounded ? Math.sin(P.runPh) * 2 : (P.vy < 0 ? -4 : 3);
+    c.fillStyle = '#b57a3e';
+    c.save(); c.translate(-16, -18); c.rotate(0.25 + flop * 0.01);
+    c.beginPath(); c.ellipse(0, 8, 6.5, 13, 0, 0, 6.29); c.fill();
+    c.restore();
+    c.save(); c.translate(15, -19); c.rotate(-0.2 - flop * 0.01);
+    c.beginPath(); c.ellipse(0, 8, 6.5, 13, 0, 0, 6.29); c.fill();
+    c.restore();
+
+    // muzzle + nose
+    c.beginPath(); c.ellipse(17, 3, 10.5, 7.5, 0, 0, 6.29);
+    c.fillStyle = '#f7e3c2'; c.fill();
+    c.lineWidth = 2; c.strokeStyle = '#c08c46'; c.stroke();
+    c.beginPath(); c.ellipse(25.5, 0, 3.6, 2.8, 0, 0, 6.29);
+    c.fillStyle = '#4a3220'; c.fill();
+
+    // eye + cheek
+    c.fillStyle = '#4a3220';
+    if(P.blink){ c.fillRect(5, -8, 9, 2.4); }
+    else {
+      c.beginPath(); c.arc(9.5, -7, 3.4, 0, 6.29); c.fill();
+      c.beginPath(); c.arc(10.7, -8.3, 1.2, 0, 6.29); c.fillStyle = '#fff'; c.fill();
+    }
+    c.beginPath(); c.arc(12, 6, 4.2, 0, 6.29);
+    c.fillStyle = 'rgba(242,139,171,0.4)'; c.fill();
+
+    // blue collar
+    c.strokeStyle = '#3f8ef0'; c.lineWidth = 5;
+    c.beginPath(); c.arc(0, 2, r - 3, 0.55, 1.3); c.stroke();
+  }
+
+  function drawSheep(c, P){
+    var L = legLifts(P);
+
+    // dark little legs under the wool
+    c.fillStyle = '#4a4038';
+    rr(c, -12, 14, 7, 10 - L.l1, 3); c.fill();
+    rr(c, 5, 14, 7, 10 - L.l2, 3); c.fill();
+
+    // fluffy wool body: a cluster of puffs
+    c.fillStyle = '#ffffff';
+    var puffs = [[-16, -8, 13], [0, -14, 15], [15, -8, 12], [-14, 8, 12], [2, 10, 14], [16, 7, 10], [-2, -2, 16]];
+    for(var i = 0; i < puffs.length; i++){
+      c.beginPath(); c.arc(puffs[i][0], puffs[i][1], puffs[i][2], 0, 6.29); c.fill();
+    }
+
+    // a puff of wool on top of the head
+    c.beginPath(); c.arc(13, -16, 7, 0, 6.29); c.fill();
+    c.beginPath(); c.arc(19, -14, 5.5, 0, 6.29); c.fill();
+
+    // dark face peeking out of the wool at the front
+    c.beginPath(); c.ellipse(16, -1, 8.5, 10, 0, 0, 6.29);
+    c.fillStyle = '#55483e'; c.fill();
+    // ear
+    c.beginPath(); c.ellipse(7, -6, 5.5, 3, -0.6, 0, 6.29); c.fill();
+    // eye
+    if(P.blink){ c.fillStyle = '#fff'; c.fillRect(15, -5, 7, 2); }
+    else {
+      c.beginPath(); c.arc(18.5, -4, 2.8, 0, 6.29); c.fillStyle = '#ffffff'; c.fill();
+      c.beginPath(); c.arc(19.2, -4, 1.5, 0, 6.29); c.fillStyle = '#2c241e'; c.fill();
+    }
+    // nose + cheek
+    c.beginPath(); c.arc(23.5, 2, 1.8, 0, 6.29); c.fillStyle = '#2c241e'; c.fill();
+    c.beginPath(); c.arc(17, 4, 3.6, 0, 6.29); c.fillStyle = 'rgba(242,139,171,0.5)'; c.fill();
+  }
+
+  function drawBear(c, P){
+    var r = 26;
+    var L = legLifts(P);
+
+    // round ears
+    c.fillStyle = '#a06a3c';
+    c.beginPath(); c.arc(-16, -20, 8, 0, 6.29); c.fill();
+    c.beginPath(); c.arc(16, -20, 8, 0, 6.29); c.fill();
+    c.fillStyle = '#e8c39a';
+    c.beginPath(); c.arc(-16, -20, 4, 0, 6.29); c.fill();
+    c.beginPath(); c.arc(16, -20, 4, 0, 6.29); c.fill();
+
+    // legs + pale soles
+    c.fillStyle = '#a06a3c';
+    rr(c, -13, 12, 9, 12 - L.l1, 3.5); c.fill();
+    rr(c, 5, 12, 9, 12 - L.l2, 3.5); c.fill();
+    c.fillStyle = '#e8c39a';
+    rr(c, -16, 21 - L.l1, 17, 8, 4); c.fill();
+    rr(c, 3, 21 - L.l2, 17, 8, 4); c.fill();
+
+    // body
+    c.beginPath(); c.arc(0, 0, r, 0, 6.29);
+    c.fillStyle = '#a9713f'; c.fill();
+    c.lineWidth = 2.5; c.strokeStyle = '#8a5527'; c.stroke();
+
+    // belly
+    c.beginPath(); c.ellipse(2, 9, 13, 10, 0, 0, 6.29);
+    c.fillStyle = '#eecfa5'; c.fill();
+
+    // muzzle + nose + mouth
+    c.beginPath(); c.ellipse(16, 3, 11, 8, 0, 0, 6.29);
+    c.fillStyle = '#eecfa5'; c.fill();
+    c.lineWidth = 2; c.strokeStyle = '#8a5527'; c.stroke();
+    c.beginPath(); c.ellipse(21, 0, 4.4, 3.2, 0, 0, 6.29);
+    c.fillStyle = '#3d2a18'; c.fill();
+    c.beginPath();
+    c.moveTo(21, 3); c.quadraticCurveTo(21, 6.5, 17.5, 7);
+    c.strokeStyle = '#3d2a18'; c.lineWidth = 1.8; c.stroke();
+
+    // eye + cheek
+    c.fillStyle = '#3d2a18';
+    if(P.blink){ c.fillRect(4, -8, 9, 2.4); }
+    else {
+      c.beginPath(); c.arc(8.5, -7, 3.4, 0, 6.29); c.fill();
+      c.beginPath(); c.arc(9.7, -8.3, 1.2, 0, 6.29); c.fillStyle = '#fff'; c.fill();
+    }
+    c.beginPath(); c.arc(10, 6, 4.2, 0, 6.29);
+    c.fillStyle = 'rgba(242,139,171,0.35)'; c.fill();
+  }
+
+  function drawTiger(c, P){
+    var r = 26;
+    var L = legLifts(P);
+
+    // tail with a dark band near the tip
+    var tw = Math.sin(P.t * 6) * 4;
+    c.strokeStyle = '#f08c1e'; c.lineWidth = 7.5; c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(-19, 10);
+    c.quadraticCurveTo(-34, 6, -31 + tw, -15);
+    c.stroke();
+    c.strokeStyle = '#4a3220'; c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(-32.5 + tw * 0.8, -6);
+    c.lineTo(-30.5 + tw * 0.9, -11);
+    c.stroke();
+
+    // round ears
+    c.fillStyle = '#f08c1e';
+    c.beginPath(); c.arc(-15, -21, 7.5, 0, 6.29); c.fill();
+    c.beginPath(); c.arc(15, -21, 7.5, 0, 6.29); c.fill();
+    c.fillStyle = '#ffd9ad';
+    c.beginPath(); c.arc(-15, -21, 3.6, 0, 6.29); c.fill();
+    c.beginPath(); c.arc(15, -21, 3.6, 0, 6.29); c.fill();
+
+    // legs + white paws
+    c.fillStyle = '#f08c1e';
+    rr(c, -12, 12, 8, 12 - L.l1, 3.5); c.fill();
+    rr(c, 5, 12, 8, 12 - L.l2, 3.5); c.fill();
+    c.fillStyle = '#fff3e0';
+    rr(c, -15, 21 - L.l1, 16, 8, 4); c.fill();
+    rr(c, 3, 21 - L.l2, 16, 8, 4); c.fill();
+
+    // body
+    c.beginPath(); c.arc(0, 0, r, 0, 6.29);
+    c.fillStyle = '#f59d23'; c.fill();
+    c.lineWidth = 2.5; c.strokeStyle = '#d67f10'; c.stroke();
+
+    // body stripes, clipped to the body
+    c.save();
+    c.beginPath(); c.arc(0, 0, r - 1.5, 0, 6.29); c.clip();
+    c.strokeStyle = 'rgba(74,50,32,0.75)'; c.lineWidth = 3; c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(-24, -12); c.lineTo(-14, -9);
+    c.moveTo(-25, 2); c.lineTo(-15, 4);
+    c.moveTo(-20, 15); c.lineTo(-12, 13);
+    c.stroke();
+    c.restore();
+
+    // white belly + muzzle
+    c.beginPath(); c.ellipse(2, 10, 12.5, 9.5, 0, 0, 6.29);
+    c.fillStyle = '#fff3e0'; c.fill();
+    c.beginPath(); c.ellipse(17, 3, 10, 7.5, 0, 0, 6.29); c.fill();
+
+    // forehead stripes
+    c.strokeStyle = 'rgba(74,50,32,0.8)'; c.lineWidth = 2.4; c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(-4, -24); c.lineTo(-4, -18);
+    c.moveTo(4, -25); c.lineTo(4, -19);
+    c.moveTo(12, -23); c.lineTo(11, -18);
+    c.stroke();
+
+    // nose, eye, cheek
+    c.beginPath(); c.ellipse(24.5, 0, 3.4, 2.6, 0, 0, 6.29);
+    c.fillStyle = '#c2513f'; c.fill();
+    c.fillStyle = '#4a3220';
+    if(P.blink){ c.fillRect(5, -8, 9, 2.4); }
+    else {
+      c.beginPath(); c.arc(9.5, -7, 3.4, 0, 6.29); c.fill();
+      c.beginPath(); c.arc(10.7, -8.3, 1.2, 0, 6.29); c.fillStyle = '#fff'; c.fill();
+    }
+    c.beginPath(); c.arc(12, 6, 4.2, 0, 6.29);
+    c.fillStyle = 'rgba(242,139,171,0.4)'; c.fill();
+  }
+
+  function drawLion(c, P){
+    var r = 26;
+    var L = legLifts(P);
+
+    // tail with a dark tuft
+    var tw = Math.sin(P.t * 5) * 3;
+    c.strokeStyle = '#d9a05e'; c.lineWidth = 6; c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(-19, 10);
+    c.quadraticCurveTo(-33, 6, -30 + tw, -10);
+    c.stroke();
+    c.beginPath(); c.arc(-30 + tw, -12, 5.5, 0, 6.29);
+    c.fillStyle = '#b35f16'; c.fill();
+
+    // legs + paws
+    c.fillStyle = '#e2ac66';
+    rr(c, -12, 12, 8, 12 - L.l1, 3.5); c.fill();
+    rr(c, 5, 12, 8, 12 - L.l2, 3.5); c.fill();
+    c.fillStyle = '#f7e3c2';
+    rr(c, -15, 21 - L.l1, 16, 8, 4); c.fill();
+    rr(c, 3, 21 - L.l2, 16, 8, 4); c.fill();
+
+    // body
+    c.beginPath(); c.arc(0, 0, r, 0, 6.29);
+    c.fillStyle = '#e2ac66'; c.fill();
+    c.lineWidth = 2.5; c.strokeStyle = '#c08c46'; c.stroke();
+    c.beginPath(); c.ellipse(0, 11, 12.5, 9, 0, 0, 6.29);
+    c.fillStyle = '#f7e3c2'; c.fill();
+
+    // mane: a scalloped ring around the face
+    c.fillStyle = '#c96a14';
+    for(var mi = 0; mi < 10; mi++){
+      var ma = mi / 10 * 6.283;
+      c.beginPath(); c.arc(2 + Math.cos(ma) * 21, -2 + Math.sin(ma) * 21, 9.5, 0, 6.29); c.fill();
+    }
+    c.beginPath(); c.arc(2, -2, 23, 0, 6.29); c.fill();
+    c.fillStyle = '#d67f10';
+    c.beginPath(); c.arc(2, -2, 20, 0, 6.29); c.fill();
+
+    // face
+    c.beginPath(); c.arc(3, -2, 17, 0, 6.29);
+    c.fillStyle = '#f2c684'; c.fill();
+
+    // ears peeking out of the mane
+    c.fillStyle = '#e2ac66';
+    c.beginPath(); c.arc(-9, -16, 5, 0, 6.29); c.fill();
+    c.beginPath(); c.arc(15, -16, 5, 0, 6.29); c.fill();
+
+    // muzzle + nose
+    c.beginPath(); c.ellipse(14, 3, 9.5, 7, 0, 0, 6.29);
+    c.fillStyle = '#f9ecd2'; c.fill();
+    c.beginPath(); c.ellipse(20.5, 0, 3.8, 2.9, 0, 0, 6.29);
+    c.fillStyle = '#8a4b2a'; c.fill();
+
+    // eye + cheek
+    c.fillStyle = '#4a2f14';
+    if(P.blink){ c.fillRect(3, -9, 9, 2.4); }
+    else {
+      c.beginPath(); c.arc(7.5, -8, 3.3, 0, 6.29); c.fill();
+      c.beginPath(); c.arc(8.7, -9.3, 1.2, 0, 6.29); c.fillStyle = '#fff'; c.fill();
+    }
+    c.beginPath(); c.arc(10, 5, 4, 0, 6.29);
+    c.fillStyle = 'rgba(242,139,171,0.4)'; c.fill();
+  }
+
+  function drawUnicorn(c, P){
+    var r = 26;
+    var L = legLifts(P);
+
+    // rainbow tail
+    var tw = Math.sin(P.t * 6) * 3;
+    var tailCols = ['#ff8fab', '#ffd94d', '#7ed67e', '#6fc3ff'];
+    c.lineWidth = 4.5; c.lineCap = 'round';
+    for(var ti = 0; ti < 4; ti++){
+      c.strokeStyle = tailCols[ti];
+      c.beginPath();
+      c.moveTo(-19, 4 + ti * 2.5);
+      c.quadraticCurveTo(-32, 6 + ti * 2, -29 + tw, 16 + ti * 2);
+      c.stroke();
+    }
+
+    // legs + gold hooves
+    c.fillStyle = '#ffffff';
+    rr(c, -12, 12, 8, 12 - L.l1, 3.5); c.fill();
+    rr(c, 5, 12, 8, 12 - L.l2, 3.5); c.fill();
+    c.fillStyle = '#e8b93e';
+    rr(c, -15, 21 - L.l1, 16, 8, 4); c.fill();
+    rr(c, 3, 21 - L.l2, 16, 8, 4); c.fill();
+
+    // body
+    c.beginPath(); c.arc(0, 0, r, 0, 6.29);
+    c.fillStyle = '#ffffff'; c.fill();
+    c.lineWidth = 2.5; c.strokeStyle = '#d9d2e8'; c.stroke();
+
+    // belly shade
+    c.beginPath(); c.ellipse(2, 10, 12.5, 9, 0, 0, 6.29);
+    c.fillStyle = '#f4f0ff'; c.fill();
+
+    // rainbow mane along the top of the head
+    var maneCols = ['#ff8fab', '#ffb35c', '#ffd94d', '#7ed67e', '#6fc3ff'];
+    for(var mi2 = 0; mi2 < 5; mi2++){
+      c.beginPath();
+      c.ellipse(-14 + mi2 * 5.5, -22 + Math.abs(mi2 - 2) * 1.6, 4.6, 7.5, -0.35 + mi2 * 0.16, 0, 6.29);
+      c.fillStyle = maneCols[mi2]; c.fill();
+    }
+
+    // ear
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.moveTo(-6, -22); c.lineTo(-3, -31); c.lineTo(2, -23); c.closePath(); c.fill();
+    c.lineWidth = 1.8; c.strokeStyle = '#d9d2e8'; c.stroke();
+
+    // golden horn
+    var hg = c.createLinearGradient(8, -40, 16, -22);
+    hg.addColorStop(0, '#ffe98a'); hg.addColorStop(1, '#e8a93e');
+    c.beginPath();
+    c.moveTo(9, -23); c.lineTo(15, -40); c.lineTo(19, -22);
+    c.closePath();
+    c.fillStyle = hg; c.fill();
+    c.lineWidth = 1.8; c.strokeStyle = '#c98d1e'; c.stroke();
+
+    // muzzle + nostril
+    c.beginPath(); c.ellipse(18, 3, 10, 7.5, 0, 0, 6.29);
+    c.fillStyle = '#fdeef4'; c.fill();
+    c.lineWidth = 2; c.strokeStyle = '#e3cbd8'; c.stroke();
+    c.beginPath(); c.arc(23.5, 1, 1.6, 0, 6.29);
+    c.fillStyle = '#d18aa5'; c.fill();
+
+    // eye with a lash + cheek
+    c.fillStyle = '#4a3a5e';
+    if(P.blink){ c.fillRect(5, -8, 9, 2.4); }
+    else {
+      c.beginPath(); c.arc(9.5, -7, 3.4, 0, 6.29); c.fill();
+      c.beginPath(); c.arc(10.7, -8.3, 1.2, 0, 6.29); c.fillStyle = '#fff'; c.fill();
+      c.strokeStyle = '#4a3a5e'; c.lineWidth = 1.6; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(6, -10.5); c.lineTo(3.5, -13); c.stroke();
+    }
+    c.beginPath(); c.arc(12, 5, 4.4, 0, 6.29);
+    c.fillStyle = 'rgba(242,139,171,0.55)'; c.fill();
   }
 
   function drawRobot(c, P){
@@ -2685,6 +3614,8 @@
   sideBest.textContent = best;
   updateWalletUi();
   markChips();
+  applyLang();
+  showLogo(); /* 起動時はロゴから。タップでタイトル画面へ */
   requestAnimationFrame(function(now){ last = now; requestAnimationFrame(loop); });
 })();
 </script>
